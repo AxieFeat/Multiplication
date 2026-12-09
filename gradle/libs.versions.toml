@@ -1,5 +1,5 @@
 [versions]
-deskui = "ee12bfe"
+deskui = "ccd61cd"
 javafx = "21.0.10"
 javafx-plugin = "0.1.0"
 junit-jupiter = "5.11.4"
