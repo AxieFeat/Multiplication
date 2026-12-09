@@ -854,27 +854,33 @@ public final class KidsMultiplicationApp extends Application {
         accuracy >= 80 ? Charts.green() : (accuracy >= 50 ? Charts.amber() : Charts.red());
     var ring = Charts.ringCard("Верные ответы", correct, total, ringColor);
 
-    var statGrid =
-        new VBox(
-            12,
-            new ResponsiveColumns(
-                Charts.statCard("Правильно", Long.toString(correct), null),
-                Charts.statCard("Ошибки", Long.toString(wrong), null),
-                50,
-                240),
-            new ResponsiveColumns(
-                Charts.statCard(
-                    "Среднее время",
-                    String.format(Locale.forLanguageTag("ru"), "%.1f сек", avgSeconds),
-                    "Среднее время размышления над одним примером."),
-                Charts.statCard(
-                    "Быстрых ответов ⚡",
-                    Long.toString(quiz.speedBonusCount()),
-                    "Ответы быстрее 3.5 секунд приносят дополнительный опыт."),
-                50,
-                240));
+    var topStatsRow =
+        new ResponsiveColumns(
+            Charts.statCard("Правильно", Long.toString(correct), null),
+            Charts.statCard("Ошибки", Long.toString(wrong), null),
+            50,
+            240,
+            14);
+    var bottomStatsRow =
+        new ResponsiveColumns(
+            Charts.statCard(
+                "Среднее время",
+                String.format(Locale.forLanguageTag("ru"), "%.1f сек", avgSeconds),
+                "Среднее время размышления над одним примером."),
+            Charts.statCard(
+                "Быстрых ответов ⚡",
+                Long.toString(quiz.speedBonusCount()),
+                "Ответы быстрее 3.5 секунд приносят дополнительный опыт."),
+            50,
+            240,
+            14);
+    VBox.setVgrow(topStatsRow, Priority.ALWAYS);
+    VBox.setVgrow(bottomStatsRow, Priority.ALWAYS);
 
-    var metricsRow = new ResponsiveColumns(ring, statGrid, 36, 620);
+    var statGrid = new VBox(14, topStatsRow, bottomStatsRow);
+    statGrid.setMaxHeight(Double.MAX_VALUE);
+
+    var metricsRow = new ResponsiveColumns(ring, statGrid, 36, 620, 14);
     pageNodes.add(metricsRow);
 
     long fastCorrect = quiz.speedBonusCount();

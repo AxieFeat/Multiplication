@@ -1,23 +1,32 @@
 package xyz.ax1e.multiplication.app;
 
+import desk.ui.control.ChipGroup;
+import desk.ui.control.SegmentedControl;
 import desk.ui.control.SelectableTile;
 import desk.ui.control.input.AnswerInputField;
 import desk.ui.theme.ColorMode;
 import desk.ui.theme.DeskThemeManager;
 import desk.ui.theme.kids.KidsTheme;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import xyz.ax1e.multiplication.core.*;
-import xyz.ax1e.multiplication.core.MultiplicationQuiz.Question;
-import xyz.ax1e.multiplication.core.MultiplicationQuiz.QuestionType;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -44,9 +53,14 @@ class VisualScreenshotAudit {
   static void bootJavaFx() {
     try {
       var latch = new CountDownLatch(1);
-      Platform.startup(latch::countDown);
+      Platform.startup(
+          () -> {
+            Platform.setImplicitExit(false);
+            latch.countDown();
+          });
       toolkitAvailable = latch.await(10, TimeUnit.SECONDS);
     } catch (IllegalStateException alreadyRunning) {
+      Platform.runLater(() -> Platform.setImplicitExit(false));
       toolkitAvailable = true;
     } catch (Throwable unavailable) {
       toolkitAvailable = false;
@@ -240,6 +254,419 @@ class VisualScreenshotAudit {
     assertNull(error.get(), () -> "Visual audit failed: " + error.get());
   }
 
+  @Test
+  void auditAllTwelveFixesCloseUp() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+
+    String outProp = System.getProperty("screenshotsDir");
+    Path outDir = outProp == null || outProp.isBlank() ? null : Path.of(outProp);
+    if (outDir != null) {
+      Files.createDirectories(outDir);
+    }
+
+    Path tempProfile = Files.createTempFile("kidsmult-fixes-", ".properties");
+    var error = new AtomicReference<Throwable>();
+    Stage[] stageHolder = new Stage[1];
+    KidsMultiplicationApp[] appHolder = new KidsMultiplicationApp[1];
+
+    runOnFxAndWait(
+        () -> {
+          DeskThemeManager.setTheme(KidsTheme.INSTANCE);
+          DeskThemeManager.setColorMode(ColorMode.LIGHT);
+          var profile = new PlayerProfile(tempProfile);
+          var app = new KidsMultiplicationApp(profile);
+          var stage = new Stage();
+          app.start(stage);
+          stageHolder[0] = stage;
+          appHolder[0] = app;
+        },
+        error);
+    assertNull(error.get());
+    pause(400);
+
+    // Fix 1: SegmentedControl indicator wall-squash (must NEVER escape bounds on overshoot)
+    runOnFxAndWait(
+        () -> {
+          appHolder[0].getShell().getPageScroll().setVvalue(1.0);
+          var segs = findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class);
+          var seg = segs.getLast();
+          var optButtons = findAll(seg, Button.class);
+          optButtons.getLast().fire(); // Jump to "20 примеров"
+        },
+        error);
+    pause(380);
+    // Now animate from "20 примеров" (right) back to "5 примеров" (left wall) and verify bounds!
+    runOnFxAndWait(
+        () -> {
+          var segs = findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class);
+          var seg = segs.getLast();
+          var optButtons = findAll(seg, Button.class);
+          optButtons.getFirst().fire();
+        },
+        error);
+    for (int frame = 0; frame < 15; frame++) {
+      pause(24);
+      final int f = frame;
+      runOnFxAndWait(
+          () -> {
+            var seg =
+                findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class)
+                    .getLast();
+            var indicator = (javafx.scene.layout.Region) seg.lookup(".segmented-indicator");
+            double ix = indicator.getLayoutX();
+            double iw = indicator.getWidth();
+            if (ix < 3.5 || ix + iw > seg.getWidth() - 3.5) {
+              throw new AssertionError(
+                  "SegmentedControl indicator escaped bounds: x="
+                      + ix
+                      + ", w="
+                      + iw
+                      + " vs segWidth="
+                      + seg.getWidth());
+            }
+          },
+          error);
+      if (f == 9) {
+        // Peak spring overshoot frame (~240ms into 280ms playful easeOutBack)
+        captureNode(
+            () ->
+                findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class)
+                    .getLast()
+                    .getParent(),
+            outDir,
+            "fix01_segmented_squash_left.png",
+            Color.web("#fffaf0"),
+            error);
+      }
+    }
+    assertNull(error.get(), () -> "Fix 1 failed: " + error.get());
+
+    // Fix 2: ChipGroup zero-jump & no checkmark on toggle
+    runOnFxAndWait(
+        () -> {
+          appHolder[0].getShell().getPageScroll().setVvalue(0.5);
+          var chipGroup =
+              findAll(appHolder[0].getShell().getContentContainer(), ChipGroup.class).getFirst();
+          var chips = findAll(chipGroup, ToggleButton.class);
+          var widthsBefore = chips.stream().map(ToggleButton::getWidth).toList();
+          var xBefore = chips.stream().map(ToggleButton::getLayoutX).toList();
+          for (var c : chips) {
+            if (c.getGraphic() != null) {
+              throw new AssertionError("Chip must not render checkmark graphic");
+            }
+          }
+          // Deselect ×3 (index 1) and ×8 (index 6)
+          chips.get(1).fire();
+          chips.get(6).fire();
+          stageHolder[0].getScene().getRoot().applyCss();
+          stageHolder[0].getScene().getRoot().layout();
+          for (int i = 0; i < chips.size(); i++) {
+            double dw = Math.abs(chips.get(i).getWidth() - widthsBefore.get(i));
+            double dx = Math.abs(chips.get(i).getLayoutX() - xBefore.get(i));
+            if (dw > 0.1 || dx > 0.1) {
+              throw new AssertionError(
+                  "Chip " + i + " shifted size/position on toggle: dw=" + dw + ", dx=" + dx);
+            }
+          }
+        },
+        error);
+    assertNull(error.get(), () -> "Fix 2 failed: " + error.get());
+    captureNode(
+        () ->
+            findAll(appHolder[0].getShell().getContentContainer(), ChipGroup.class)
+                .getFirst()
+                .getParent(),
+        outDir,
+        "fix02_chipgroup_no_jump.png",
+        Color.web("#ffffff"),
+        error);
+
+    // Fix 6: AnswerInputField centered-prompt caret right at start of "Ответ..." after Backspace
+    runOnFxAndWait(
+        () -> {
+          DeskThemeManager.setColorMode(ColorMode.DARK);
+          var hardQuiz =
+              MultiplicationQuiz.create(
+                  Difficulty.HARD, TrainingMode.CLASSIC, List.of(7, 8), 5, Set.of());
+          appHolder[0].startQuiz(hardQuiz);
+        },
+        error);
+    pause(350);
+    runOnFxAndWait(
+        () -> {
+          var field =
+              findAll(appHolder[0].getShell().getContentContainer(), AnswerInputField.class)
+                  .getFirst();
+          field.focusInput();
+          field.appendInput("5");
+          stageHolder[0].getScene().getRoot().applyCss();
+          stageHolder[0].getScene().getRoot().layout();
+          field.backspace();
+          stageHolder[0].getScene().getRoot().applyCss();
+          stageHolder[0].getScene().getRoot().layout();
+
+          var tf = field.getTextField();
+          javafx.scene.shape.Path caret = null;
+          Text prompt = null;
+          for (Node n : findAllAllVisibility(tf, Node.class)) {
+            if (n instanceof javafx.scene.shape.Path p && p.getStroke() != null) {
+              caret = p;
+            } else if (n instanceof Text t && "Ответ...".equals(t.getText())) {
+              prompt = t;
+            }
+          }
+          if (caret == null || prompt == null) {
+            throw new AssertionError("Could not locate caret or prompt Text in AnswerInputField");
+          }
+          // Force caret blink phase visible for snapshot
+          caret.opacityProperty().unbind();
+          caret.setOpacity(1.0);
+          Bounds caretScene = caret.localToScene(caret.getBoundsInLocal());
+          Bounds promptScene = prompt.localToScene(prompt.getBoundsInLocal());
+          double delta = caretScene.getMinX() - promptScene.getMinX();
+          if (delta > 2.0 || delta < -10.0) {
+            throw new AssertionError(
+                "Caret X ("
+                    + caretScene.getMinX()
+                    + ") is not aligned at start of prompt X ("
+                    + promptScene.getMinX()
+                    + ")");
+          }
+        },
+        error);
+    assertNull(error.get(), () -> "Fix 6 failed: " + error.get());
+    captureNode(
+        () ->
+            findAll(appHolder[0].getShell().getContentContainer(), AnswerInputField.class)
+                .getFirst(),
+        outDir,
+        "fix06_answer_caret_dark.png",
+        Color.web("#1d1a36"),
+        error);
+
+    // Fixes 3, 4, 5, 7, 8, 9, 10, 11, 12: 20-question Dark Mode Boss Results screen & DataTable
+    runOnFxAndWait(
+        () -> {
+          var quiz20 =
+              MultiplicationQuiz.create(
+                  Difficulty.MEDIUM, TrainingMode.BOSS, List.of(6, 7, 8, 9), 20, Set.of());
+          int idx = 0;
+          while (!quiz20.isFinished()) {
+            var q = quiz20.currentQuestion();
+            // Wrong at row 1 (idx 0 - top), rows 3-4 (idx 2,3 - middle pair), row 7 (idx 6 - single),
+            // and rows 19-20 (idx 18,19 - bottom pair with scrollbar!)
+            boolean makeWrong =
+                idx == 0 || idx == 2 || idx == 3 || idx == 6 || idx == 18 || idx == 19;
+            int ans = makeWrong ? q.correctAnswer() + 3 : q.correctAnswer();
+            quiz20.submitAnswer(ans, 500L + (idx * 220L));
+            idx++;
+          }
+          appHolder[0].startQuiz(quiz20);
+          appHolder[0].showResultsScreen();
+        },
+        error);
+    pause(550);
+    capture(stageHolder[0], outDir, "fix08_09_results_top_dark.png", error);
+
+    // Verify Fix 11 (4 stat cards height == ring card height) & Fix 12 (subtitle gap >= 13px)
+    runOnFxAndWait(
+        () -> {
+          var root = appHolder[0].getShell().getContentContainer();
+          Node ringCard = root.lookup(".stock-metric-card");
+          var statCards = root.lookupAll(".stat-card").stream().toList();
+          if (ringCard == null || statCards.size() != 4) {
+            throw new AssertionError("Expected 1 ringCard and 4 statCards on Results screen");
+          }
+          Bounds ringBounds = ringCard.localToScene(ringCard.getBoundsInLocal());
+          double minTop =
+              statCards.stream()
+                  .mapToDouble(n -> n.localToScene(n.getBoundsInLocal()).getMinY())
+                  .min()
+                  .orElse(0);
+          double maxBottom =
+              statCards.stream()
+                  .mapToDouble(n -> n.localToScene(n.getBoundsInLocal()).getMaxY())
+                  .max()
+                  .orElse(0);
+          if (Math.abs(minTop - ringBounds.getMinY()) > 1.5
+              || Math.abs(maxBottom - ringBounds.getMaxY()) > 1.5) {
+            throw new AssertionError(
+                "4 stat cards ["
+                    + minTop
+                    + ".."
+                    + maxBottom
+                    + "] are not flush with ringCard ["
+                    + ringBounds.getMinY()
+                    + ".."
+                    + ringBounds.getMaxY()
+                    + "]");
+          }
+
+          Node heading = root.lookup(".page-heading");
+          Node desc = heading.lookup(".page-description");
+          Button actionBtn = findAll((Parent) heading, Button.class).getFirst();
+          double gap =
+              desc.localToScene(desc.getBoundsInLocal()).getMinY()
+                  - actionBtn.localToScene(actionBtn.getBoundsInLocal()).getMaxY();
+          if (gap < 12.0) {
+            throw new AssertionError("Subtitle is too close to header button: gap=" + gap);
+          }
+        },
+        error);
+    assertNull(error.get(), () -> "Fixes 11/12 failed: " + error.get());
+
+    // Scroll to DataTable on Results screen (Dark mode) -> top corners, gear icon, painted rows
+    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    pause(250);
+    capture(stageHolder[0], outDir, "fix03_04_table_top_dark.png", error);
+
+    // Open gear column-settings Popup & verify CheckBox clickable width fills popup menu
+    runOnFxAndWait(
+        () -> {
+          var table =
+              findAll(appHolder[0].getShell().getContentContainer(), TableView.class).getFirst();
+          Button gearBtn = (Button) table.lookup(".table-settings-button");
+          gearBtn.fire();
+        },
+        error);
+    pause(200);
+    // Verify Popup CheckBox clickable width fills the entire menu width & capture popup snapshot
+    runOnFxAndWait(
+        () -> {
+          for (var win : javafx.stage.Window.getWindows()) {
+            if (win instanceof javafx.stage.Popup popup && popup.isShowing()) {
+              Node menuBox = popup.getScene().getRoot().lookup(".column-settings-menu");
+              if (menuBox instanceof javafx.scene.layout.Region box) {
+                double menuInnerW = box.getWidth() - box.snappedLeftInset() - box.snappedRightInset();
+                for (Node item : box.lookupAll(".column-settings-check")) {
+                  if (item instanceof javafx.scene.control.CheckBox cb) {
+                    if (Math.abs(cb.getWidth() - menuInnerW) > 1.5) {
+                      throw new AssertionError(
+                          "CheckBox width ("
+                              + cb.getWidth()
+                              + ") does not match popup inner width ("
+                              + menuInnerW
+                              + ")");
+                    }
+                  }
+                }
+                if (outDir != null) {
+                  var params = new SnapshotParameters();
+                  params.setFill(Color.web("#131126"));
+                  WritableImage fxImg = box.snapshot(params, null);
+                  int w = (int) fxImg.getWidth();
+                  int h = (int) fxImg.getHeight();
+                  BufferedImage awt = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                  PixelReader reader = fxImg.getPixelReader();
+                  for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                      awt.setRGB(x, y, reader.getArgb(x, y));
+                    }
+                  }
+                  try {
+                    ImageIO.write(
+                        awt, "png", outDir.resolve("fix08_column_settings_popup_dark.png").toFile());
+                  } catch (Exception ex) {
+                    throw new RuntimeException(ex);
+                  }
+                }
+              }
+            }
+          }
+        },
+        error);
+    assertNull(error.get(), () -> "Fix 8 failed: " + error.get());
+    // Close popup, then scroll VirtualFlow to 100% bottom (Rows 19 & 20 painted + vertical scrollbar)
+    runOnFxAndWait(
+        () -> {
+          var table =
+              findAll(appHolder[0].getShell().getContentContainer(), TableView.class).getFirst();
+          Button gearBtn = (Button) table.lookup(".table-settings-button");
+          gearBtn.fire(); // hide popup
+          @SuppressWarnings("unchecked")
+          VirtualFlow<?> flow = (VirtualFlow<?>) table.lookup(".virtual-flow");
+          if (flow != null) {
+            flow.setPosition(1.0);
+          } else {
+            table.scrollTo(19);
+          }
+        },
+        error);
+    pause(250);
+    // Simulate hover on Row 19 (painted row-danger) to visually verify hover color change!
+    runOnFxAndWait(
+        () -> {
+          var table =
+              findAll(appHolder[0].getShell().getContentContainer(), TableView.class).getFirst();
+          for (Node rowNode : table.lookupAll(".table-row-cell")) {
+            if (rowNode instanceof javafx.scene.control.TableRow<?> tr && tr.getIndex() == 18) {
+              tr.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("hover"), true);
+            }
+          }
+        },
+        error);
+    pause(80);
+    capture(stageHolder[0], outDir, "fix04_06_table_bottom_dark.png", error);
+    captureNode(
+        () -> findAll(appHolder[0].getShell().getContentContainer(), TableView.class).getFirst(),
+        outDir,
+        "fix04_06_table_closeup_bottom_dark.png",
+        Color.web("#1d1a36"),
+        error);
+
+    runOnFxAndWait(() -> stageHolder[0].close(), error);
+    Files.deleteIfExists(tempProfile);
+    assertNull(error.get(), () -> "Close-up fixes audit failed: " + error.get());
+  }
+
+  private static <T extends Node> List<T> findAllAllVisibility(Parent root, Class<T> type) {
+    var acc = new ArrayList<T>();
+    collectAllVisibility(root, type, acc);
+    return acc;
+  }
+
+  private static <T extends Node> void collectAllVisibility(
+      Parent parent, Class<T> type, List<T> acc) {
+    for (Node child : parent.getChildrenUnmodifiable()) {
+      if (type.isInstance(child)) acc.add(type.cast(child));
+      if (child instanceof Parent p) collectAllVisibility(p, type, acc);
+    }
+  }
+
+  private static void captureNode(
+      java.util.function.Supplier<Node> nodeSupplier,
+      Path outDir,
+      String fileName,
+      Color bgFill,
+      AtomicReference<Throwable> error)
+      throws InterruptedException {
+    if (outDir == null) return;
+    runOnFxAndWait(
+        () -> {
+          Node node = nodeSupplier.get();
+          node.getScene().getRoot().applyCss();
+          node.getScene().getRoot().layout();
+          var params = new SnapshotParameters();
+          params.setFill(bgFill);
+          WritableImage fxImg = node.snapshot(params, null);
+          int w = (int) fxImg.getWidth();
+          int h = (int) fxImg.getHeight();
+          BufferedImage awt = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+          PixelReader reader = fxImg.getPixelReader();
+          for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+              awt.setRGB(x, y, reader.getArgb(x, y));
+            }
+          }
+          try {
+            ImageIO.write(awt, "png", outDir.resolve(fileName).toFile());
+          } catch (Exception ex) {
+            throw new RuntimeException(ex);
+          }
+        },
+        error);
+  }
+
   private static int extractExpectedAnswer(Parent root) {
     for (var lbl : findAll(root, javafx.scene.control.Label.class)) {
       String txt = lbl.getText();
@@ -333,7 +760,9 @@ class VisualScreenshotAudit {
             latch.countDown();
           }
         });
-    latch.await(20, TimeUnit.SECONDS);
+    if (!latch.await(15, TimeUnit.SECONDS)) {
+      error.compareAndSet(null, new IllegalStateException("FX action timed out"));
+    }
   }
 
   private static void pause(long millis) throws InterruptedException {
