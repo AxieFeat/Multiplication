@@ -2,6 +2,7 @@ plugins {
     application
     id("kidsmult.base")
     id("kidsmult.javafx")
+    id("kidsmult.packaging")
 }
 
 dependencies {

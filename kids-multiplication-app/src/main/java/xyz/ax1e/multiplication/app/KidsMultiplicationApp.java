@@ -108,6 +108,13 @@ public final class KidsMultiplicationApp extends Application {
     scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleGlobalKeys);
 
     primaryStage.setTitle("Таблица умножения — Игровой тренажёр");
+    try (var iconStream = KidsMultiplicationApp.class.getResourceAsStream("icon.png")) {
+      if (iconStream != null) {
+        primaryStage.getIcons().add(new javafx.scene.image.Image(iconStream));
+      }
+    } catch (Exception ignored) {
+      // Optional window icon
+    }
     primaryStage.setMinWidth(720);
     primaryStage.setMinHeight(620);
     primaryStage.setScene(scene);
