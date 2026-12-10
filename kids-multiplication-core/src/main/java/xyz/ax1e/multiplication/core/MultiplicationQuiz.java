@@ -43,6 +43,12 @@ public final class MultiplicationQuiz {
     public String solved() {
       return expression() + " = " + correctAnswer;
     }
+
+    public String formatLabel() {
+      return type == QuestionType.MULTIPLE_CHOICE
+          ? "Выбор из " + options.size()
+          : type.label;
+    }
   }
 
   public record AnswerRecord(
@@ -128,6 +134,10 @@ public final class MultiplicationQuiz {
       Collections.shuffle(types, rnd);
     }
 
+    int totalMc = (int) types.stream().filter(t -> t == QuestionType.MULTIPLE_CHOICE).count();
+    List<Integer> choiceCounts = difficulty.generateChoiceCounts(totalMc, rnd);
+    int mcIndex = 0;
+
     var generated = new ArrayList<Question>(count);
     Set<String> recentKeys = new HashSet<>();
     int cursor = 0;
@@ -150,7 +160,7 @@ public final class MultiplicationQuiz {
       var type = types.get(i);
       var options =
           type == QuestionType.MULTIPLE_CHOICE
-              ? buildOptions(left, right, difficulty.choiceCount)
+              ? buildOptions(left, right, choiceCounts.get(mcIndex++))
               : List.<Integer>of();
       generated.add(new Question(i + 1, left, right, answer, type, options));
     }
@@ -163,13 +173,16 @@ public final class MultiplicationQuiz {
     var rnd = ThreadLocalRandom.current();
     var shuffled = new ArrayList<>(mistakes);
     Collections.shuffle(shuffled, rnd);
+    int totalMc = shuffled.size() / 2;
+    List<Integer> choiceCounts = difficulty.generateChoiceCounts(totalMc, rnd);
+    int mcIndex = 0;
     var generated = new ArrayList<Question>(shuffled.size());
     for (int i = 0; i < shuffled.size(); i++) {
       var q = shuffled.get(i).question();
       var type = i % 2 == 0 ? QuestionType.TEXT_INPUT : QuestionType.MULTIPLE_CHOICE;
       var options =
           type == QuestionType.MULTIPLE_CHOICE
-              ? buildOptions(q.left(), q.right(), difficulty.choiceCount)
+              ? buildOptions(q.left(), q.right(), choiceCounts.get(mcIndex++))
               : List.<Integer>of();
       generated.add(new Question(i + 1, q.left(), q.right(), q.correctAnswer(), type, options));
     }
@@ -185,6 +198,8 @@ public final class MultiplicationQuiz {
     int correct = left * right;
     var candidates = new LinkedHashSet<Integer>();
 
+    int swappedDigits =
+        correct >= 12 && (correct % 10) != 0 ? (correct % 10) * 10 + (correct / 10) : -1;
     int[] plausible = {
       left * (right + 1),
       left * (right - 1),
@@ -192,6 +207,9 @@ public final class MultiplicationQuiz {
       (left - 1) * right,
       (left + 1) * (right - 1),
       (left - 1) * (right + 1),
+      (left + 1) * (right + 1),
+      (left - 1) * (right - 1),
+      swappedDigits,
       correct + 1,
       correct - 1,
       correct + 2,
@@ -201,7 +219,9 @@ public final class MultiplicationQuiz {
       correct + left,
       correct - left,
       correct + right,
-      correct - right
+      correct - right,
+      correct + left * 2,
+      correct + right * 2
     };
     var pool = new ArrayList<Integer>();
     for (int value : plausible) {

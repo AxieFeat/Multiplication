@@ -188,7 +188,7 @@ public final class KidsMultiplicationApp extends Application {
   }
 
   // =========================================================================
-  // Global keyboard shortcuts (1..6 for choices, Enter for next question)
+  // Global keyboard shortcuts (1..8 for choices, Enter for next question)
   // =========================================================================
 
   private void handleGlobalKeys(KeyEvent event) {
@@ -218,6 +218,9 @@ public final class KidsMultiplicationApp extends Application {
       case DIGIT4, NUMPAD4 -> 4;
       case DIGIT5, NUMPAD5 -> 5;
       case DIGIT6, NUMPAD6 -> 6;
+      case DIGIT7, NUMPAD7 -> 7;
+      case DIGIT8, NUMPAD8 -> 8;
+      case DIGIT9, NUMPAD9 -> 9;
       default -> -1;
     };
   }
@@ -393,7 +396,9 @@ public final class KidsMultiplicationApp extends Application {
                   + pluralQuestions(selectedCount)
                   + " ("
                   + factorsText
-                  + "). После каждого ответа сразу виден результат и секрет запоминания!");
+                  + ") · Выбор: "
+                  + selectedDifficulty.choicesSummary()
+                  + ".");
         };
 
     rebuildFactorChips.run();
@@ -609,7 +614,6 @@ public final class KidsMultiplicationApp extends Application {
 
   private Node buildMultipleChoiceGrid(
       Question question, FeedbackBanner feedbackBanner, Runnable onAfterAnswer) {
-    int cols = question.options().size() > 4 ? 3 : 2;
     Map<Integer, SelectableTile> tiles = new LinkedHashMap<>();
     var options = question.options();
     var tileList = new ArrayList<Node>(options.size());
@@ -617,6 +621,11 @@ public final class KidsMultiplicationApp extends Application {
     for (int i = 0; i < options.size(); i++) {
       int value = options.get(i);
       var tile = SelectableTile.choice(Integer.toString(value), Integer.toString(i + 1), null);
+      for (Node n : tile.lookupAll(".selectable-tile-title")) {
+        if (n instanceof Label lbl) {
+          lbl.setWrapText(false);
+        }
+      }
       Runnable choose =
           () -> {
             if (currentAnswered) return;
@@ -646,7 +655,103 @@ public final class KidsMultiplicationApp extends Application {
       tileList.add(tile);
     }
 
-    return new ResponsiveGrid(180, cols, 12, 12, tileList.toArray(Node[]::new));
+    return new BalancedChoiceGrid(tileList, 12, 12);
+  }
+
+  /**
+   * Symmetric grid tailored for 4, 6, or 8 quiz choice cards so cards always form even rectangular
+   * rows (2×2 for 4, 3×2 or 2×3 for 6, 4×2 or 2×4 for 8) without ragged orphan rows at any width.
+   */
+  private static final class BalancedChoiceGrid extends Region {
+    private final double hGap;
+    private final double vGap;
+
+    BalancedChoiceGrid(List<Node> items, double hGap, double vGap) {
+      this.hGap = hGap;
+      this.vGap = vGap;
+      setMinWidth(0);
+      getChildren().addAll(items);
+    }
+
+    @Override
+    public javafx.geometry.Orientation getContentBias() {
+      return javafx.geometry.Orientation.HORIZONTAL;
+    }
+
+    private int resolveColumns(double width) {
+      int n = getManagedChildren().size();
+      if (n <= 1) return 1;
+      if (n <= 4) {
+        return width > 0 && width < 310 ? 1 : 2;
+      }
+      if (n == 6) {
+        if (width > 0 && width < 310) return 1;
+        return width <= 0 || width >= 490 ? 3 : 2;
+      }
+      if (n == 8) {
+        if (width > 0 && width < 310) return 1;
+        return width <= 0 || width >= 600 ? 4 : 2;
+      }
+      return width <= 0 || width >= 600 ? 4 : 2;
+    }
+
+    @Override
+    protected double computePrefWidth(double height) {
+      int n = getManagedChildren().size();
+      int cols = n >= 8 ? 4 : (n >= 6 ? 3 : 2);
+      return cols * 156 + (cols - 1) * hGap;
+    }
+
+    @Override
+    protected double computeMinHeight(double width) {
+      return computePrefHeight(width);
+    }
+
+    @Override
+    protected double computePrefHeight(double width) {
+      List<Node> visible = getManagedChildren();
+      if (visible.isEmpty()) return 0;
+      double effectiveW = width > 0 ? width : (getWidth() > 0 ? getWidth() : computePrefWidth(-1));
+      int cols = resolveColumns(effectiveW);
+      double colW = Math.max(1, (effectiveW - (cols - 1) * hGap) / cols);
+      double totalH = 0;
+      for (int rowStart = 0; rowStart < visible.size(); rowStart += cols) {
+        double rowH = 0;
+        int rowEnd = Math.min(visible.size(), rowStart + cols);
+        for (int i = rowStart; i < rowEnd; i++) {
+          Node child = visible.get(i);
+          rowH = Math.max(rowH, Math.max(child.minHeight(colW), child.prefHeight(colW)));
+        }
+        if (rowStart > 0) totalH += vGap;
+        totalH += Math.ceil(rowH);
+      }
+      return Math.ceil(totalH);
+    }
+
+    @Override
+    protected void layoutChildren() {
+      List<Node> visible = getManagedChildren();
+      if (visible.isEmpty()) return;
+      double w = getWidth();
+      int cols = resolveColumns(w);
+      double colW = Math.max(1, (w - (cols - 1) * hGap) / cols);
+      double y = 0;
+      for (int rowStart = 0; rowStart < visible.size(); rowStart += cols) {
+        double rowH = 0;
+        int rowEnd = Math.min(visible.size(), rowStart + cols);
+        for (int i = rowStart; i < rowEnd; i++) {
+          Node child = visible.get(i);
+          rowH = Math.max(rowH, Math.max(child.minHeight(colW), child.prefHeight(colW)));
+        }
+        rowH = Math.ceil(rowH);
+        for (int i = rowStart; i < rowEnd; i++) {
+          int col = i - rowStart;
+          double x = col * (colW + hGap);
+          visible.get(i).resizeRelocate(x, y, colW, rowH);
+        }
+        y += rowH + vGap;
+      }
+    }
   }
 
   private HBox buildTextInputPane(
@@ -945,7 +1050,7 @@ public final class KidsMultiplicationApp extends Application {
     var exprCol =
         DataTable.<AnswerRecord>column("Пример", r -> r.question().expression(), 115);
     var typeCol =
-        DataTable.<AnswerRecord>column("Формат", r -> r.question().type().label, 145);
+        DataTable.<AnswerRecord>column("Формат", r -> r.question().formatLabel(), 145);
     var userCol =
         DataTable.<AnswerRecord>column("Твой ответ", r -> Integer.toString(r.userAnswer()), 115);
     var rightCol =

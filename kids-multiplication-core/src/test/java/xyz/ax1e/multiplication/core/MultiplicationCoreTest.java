@@ -13,32 +13,72 @@ class MultiplicationCoreTest {
 
   @Test
   void quizGeneratesDistinctPlausibleOptionsAndBothQuestionTypes() {
+    // 1. EASY: always 4 options
+    var easyQuiz =
+        MultiplicationQuiz.create(
+            Difficulty.EASY, TrainingMode.CLASSIC, List.of(2, 3, 4, 5), 10, Set.of());
+    while (!easyQuiz.isFinished()) {
+      var q = easyQuiz.currentQuestion();
+      if (q.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+        assertEquals(4, q.options().size(), "EASY must always present 4 options");
+        assertEquals(4, Set.copyOf(q.options()).size(), "Choices must be unique");
+        assertTrue(q.options().contains(q.correctAnswer()));
+      }
+      easyQuiz.submitAnswer(q.correctAnswer(), 2_000L);
+    }
+
+    // 2. MEDIUM: 50/50 mix of 4 and 6 options
     var quiz =
         MultiplicationQuiz.create(
             Difficulty.MEDIUM, TrainingMode.CLASSIC, List.of(6, 7, 8), 10, Set.of());
     assertEquals(10, quiz.totalQuestions());
 
-    boolean sawChoice = false;
+    boolean sawChoice4 = false;
+    boolean sawChoice6 = false;
     boolean sawInput = false;
     while (!quiz.isFinished()) {
       var q = quiz.currentQuestion();
       assertEquals(q.left() * q.right(), q.correctAnswer());
       if (q.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
-        sawChoice = true;
-        assertEquals(4, q.options().size());
-        assertEquals(4, Set.copyOf(q.options()).size(), "Choices must be unique");
+        int n = q.options().size();
+        assertTrue(n == 4 || n == 6, "MEDIUM must present 4 or 6 options, got " + n);
+        if (n == 4) sawChoice4 = true;
+        if (n == 6) sawChoice6 = true;
+        assertEquals(n, Set.copyOf(q.options()).size(), "Choices must be unique");
         assertTrue(q.options().contains(q.correctAnswer()));
       } else {
         sawInput = true;
       }
       quiz.submitAnswer(q.correctAnswer(), 2_200L);
     }
-    assertTrue(sawChoice);
+    assertTrue(sawChoice4, "MEDIUM 50/50 must include 4-option questions");
+    assertTrue(sawChoice6, "MEDIUM 50/50 must include 6-option questions");
     assertTrue(sawInput);
     assertEquals(10, quiz.correctCount());
     assertEquals(0, quiz.wrongCount());
     assertEquals(10, quiz.bestStreak());
     assertTrue(quiz.totalXpEarned() > 150);
+
+    // 3. HARD: 50/50 mix of 6 and 8 options
+    var hardQuiz =
+        MultiplicationQuiz.create(
+            Difficulty.HARD, TrainingMode.CLASSIC, List.of(7, 8, 9, 12), 12, Set.of());
+    boolean sawHard6 = false;
+    boolean sawHard8 = false;
+    while (!hardQuiz.isFinished()) {
+      var q = hardQuiz.currentQuestion();
+      if (q.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+        int n = q.options().size();
+        assertTrue(n == 6 || n == 8, "HARD must present 6 or 8 options, got " + n);
+        if (n == 6) sawHard6 = true;
+        if (n == 8) sawHard8 = true;
+        assertEquals(n, Set.copyOf(q.options()).size(), "Choices must be unique");
+        assertTrue(q.options().contains(q.correctAnswer()));
+      }
+      hardQuiz.submitAnswer(q.correctAnswer(), 2_100L);
+    }
+    assertTrue(sawHard6, "HARD 50/50 must include 6-option questions");
+    assertTrue(sawHard8, "HARD 50/50 must include 8-option questions");
   }
 
   @Test

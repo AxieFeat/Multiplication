@@ -625,6 +625,118 @@ class VisualScreenshotAudit {
     assertNull(error.get(), () -> "Close-up fixes audit failed: " + error.get());
   }
 
+  @Test
+  void auditFourSixAndEightChoicesLayouts() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+
+    String outProp = System.getProperty("screenshotsDir");
+    Path outDir = outProp == null || outProp.isBlank() ? null : Path.of(outProp);
+    if (outDir != null) {
+      Files.createDirectories(outDir);
+    }
+
+    Path tempProfile = Files.createTempFile("kidsmult-choices-", ".properties");
+    var error = new AtomicReference<Throwable>();
+    Stage[] stageHolder = new Stage[1];
+    KidsMultiplicationApp[] appHolder = new KidsMultiplicationApp[1];
+
+    runOnFxAndWait(
+        () -> {
+          DeskThemeManager.setTheme(KidsTheme.INSTANCE);
+          DeskThemeManager.setColorMode(ColorMode.LIGHT);
+          var app = new KidsMultiplicationApp(new PlayerProfile(tempProfile));
+          var stage = new Stage();
+          app.start(stage);
+          stageHolder[0] = stage;
+          appHolder[0] = app;
+        },
+        error);
+    assertNull(error.get());
+    pause(300);
+
+    // 1. EASY -> 4 choices (2x2)
+    advanceToChoiceCount(appHolder[0], Difficulty.EASY, 4, error);
+    pause(250);
+    capture(stageHolder[0], outDir, "choice_4_easy_light.png", error);
+
+    // 2. MEDIUM -> 6 choices (3x2)
+    advanceToChoiceCount(appHolder[0], Difficulty.MEDIUM, 6, error);
+    pause(250);
+    capture(stageHolder[0], outDir, "choice_6_medium_light.png", error);
+
+    // 3. HARD (Dark) -> 8 choices (4x2) at 1080x800
+    runOnFxAndWait(() -> DeskThemeManager.setColorMode(ColorMode.DARK), error);
+    advanceToChoiceCount(appHolder[0], Difficulty.HARD, 8, error);
+    pause(250);
+    capture(stageHolder[0], outDir, "choice_8_hard_dark.png", error);
+
+    // 4. HARD (Dark) -> 8 choices answered at minimum window width (720px) + verify 4x2 symmetry!
+    runOnFxAndWait(
+        () -> {
+          stageHolder[0].setWidth(720);
+          var tiles =
+              findAll(appHolder[0].getShell().getContentContainer(), SelectableTile.class);
+          if (tiles.size() != 8) {
+            throw new AssertionError("Expected 8 SelectableTiles, got " + tiles.size());
+          }
+          tiles.getFirst().fire();
+        },
+        error);
+    pause(300);
+    runOnFxAndWait(
+        () -> {
+          var tiles =
+              findAll(appHolder[0].getShell().getContentContainer(), SelectableTile.class);
+          double row0Y = tiles.get(0).getLayoutY();
+          double row1Y = tiles.get(4).getLayoutY();
+          for (int i = 0; i < 4; i++) {
+            if (Math.abs(tiles.get(i).getLayoutY() - row0Y) > 1.0) {
+              throw new AssertionError("Top 4 tiles of 8-choice grid must align in row 0");
+            }
+          }
+          for (int i = 4; i < 8; i++) {
+            if (Math.abs(tiles.get(i).getLayoutY() - row1Y) > 1.0 || row1Y <= row0Y) {
+              throw new AssertionError("Bottom 4 tiles of 8-choice grid must align in row 1");
+            }
+          }
+        },
+        error);
+    assertNull(error.get(), () -> "8-choice layout check failed: " + error.get());
+    capture(stageHolder[0], outDir, "choice_8_hard_answered_narrow_720.png", error);
+
+    runOnFxAndWait(() -> stageHolder[0].close(), error);
+    Files.deleteIfExists(tempProfile);
+    assertNull(error.get(), () -> "4/6/8 choices audit failed: " + error.get());
+  }
+
+  private static void advanceToChoiceCount(
+      KidsMultiplicationApp app,
+      Difficulty difficulty,
+      int targetChoices,
+      AtomicReference<Throwable> error)
+      throws InterruptedException {
+    runOnFxAndWait(
+        () -> {
+          var qz =
+              MultiplicationQuiz.create(
+                  difficulty, TrainingMode.CLASSIC, difficulty.defaultFactors(), 20, Set.of());
+          while (!qz.isFinished()) {
+            var q = qz.currentQuestion();
+            if (q.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE
+                && q.options().size() == targetChoices) {
+              break;
+            }
+            qz.submitAnswer(q.correctAnswer(), 1_200L);
+          }
+          if (qz.isFinished()) {
+            throw new AssertionError(
+                "Did not encounter " + targetChoices + "-option question for " + difficulty);
+          }
+          app.startQuiz(qz);
+        },
+        error);
+  }
+
   private static <T extends Node> List<T> findAllAllVisibility(Parent root, Class<T> type) {
     var acc = new ArrayList<T>();
     collectAllVisibility(root, type, acc);
