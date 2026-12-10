@@ -387,7 +387,13 @@ class VisualScreenshotAudit {
           DeskThemeManager.setColorMode(ColorMode.DARK);
           var hardQuiz =
               MultiplicationQuiz.create(
-                  Difficulty.HARD, TrainingMode.CLASSIC, List.of(7, 8), 5, Set.of());
+                  Difficulty.HARD, TrainingMode.CLASSIC, List.of(7, 8), 15, Set.of());
+          // Advance to the first TEXT_INPUT question deterministically
+          while (!hardQuiz.isFinished()
+              && hardQuiz.currentQuestion().type()
+                  != MultiplicationQuiz.QuestionType.TEXT_INPUT) {
+            hardQuiz.submitAnswer(hardQuiz.currentQuestion().correctAnswer(), 900L);
+          }
           appHolder[0].startQuiz(hardQuiz);
         },
         error);
