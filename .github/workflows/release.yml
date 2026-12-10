@@ -95,13 +95,19 @@ jobs:
             -PinstallerType="${{ matrix.installer_type }}" \
             --no-daemon
 
+      - name: Collect flat release artifacts
+        shell: bash
+        run: |
+          mkdir -p release-out
+          cp ${{ matrix.portable_glob }} release-out/
+          cp ${{ matrix.installer_glob }} release-out/
+          ls -lh release-out
+
       - name: Upload platform artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.os_label }}
-          path: |
-            ${{ matrix.portable_glob }}
-            ${{ matrix.installer_glob }}
+          path: release-out/*
           if-no-files-found: error
 
   release:
@@ -116,7 +122,7 @@ jobs:
           merge-multiple: true
 
       - name: List release assets
-        run: ls -lh release-assets
+        run: find release-assets -type f -exec ls -lh {} +
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -125,4 +131,4 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
-          files: release-assets/*
+          files: release-assets/**/*
