@@ -4,6 +4,12 @@
 
 Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
 
+## Rainbow steps
+
+Cross a rainbow with a little cloud. Play immediately or plan the route in three short steps. Each answered question marks one rung on the trail.
+
+[Home](docs/previews/home.png) · [Quiz](docs/previews/quiz.png)
+
 ---
 
 ## Features

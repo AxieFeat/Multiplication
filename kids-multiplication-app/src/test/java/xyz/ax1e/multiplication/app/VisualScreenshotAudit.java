@@ -107,9 +107,10 @@ class VisualScreenshotAudit {
     pause(450);
     capture(stageHolder[0], outDir, "01_start_light_top.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roadSettings")).fire(), error);
     pause(200);
-    capture(stageHolder[0], outDir, "02_start_light_bottom.png", error);
+    capture(stageHolder[0], outDir, "02_route_setup_light.png", error);
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roadBack")).fire(), error);
 
     // 2. Start screen (Dark - Space Explorer)
     runOnFxAndWait(
@@ -284,6 +285,14 @@ class VisualScreenshotAudit {
     assertNull(error.get());
     pause(400);
 
+    runOnFxAndWait(() -> {
+      var shell = appHolder[0].getShell();
+      ((Button) shell.lookup("#roadSettings")).fire();
+      ((Button) shell.lookup("#roadNext")).fire();
+      ((Button) shell.lookup("#roadNext")).fire();
+    }, error);
+    pause(150);
+
     // Fix 1: SegmentedControl indicator wall-squash (must NEVER escape bounds on overshoot)
     runOnFxAndWait(
         () -> {
@@ -340,6 +349,9 @@ class VisualScreenshotAudit {
       }
     }
     assertNull(error.get(), () -> "Fix 1 failed: " + error.get());
+
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roadBack")).fire(), error);
+    pause(150);
 
     // Fix 2: ChipGroup zero-jump & no checkmark on toggle
     runOnFxAndWait(
@@ -473,6 +485,9 @@ class VisualScreenshotAudit {
         error);
     pause(550);
     capture(stageHolder[0], outDir, "fix08_09_results_top_dark.png", error);
+
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roadLog")).fire(), error);
+    pause(200);
 
     // Verify Fix 11 (4 stat cards height == ring card height) & Fix 12 (subtitle gap >= 13px)
     runOnFxAndWait(
@@ -707,6 +722,47 @@ class VisualScreenshotAudit {
     runOnFxAndWait(() -> stageHolder[0].close(), error);
     Files.deleteIfExists(tempProfile);
     assertNull(error.get(), () -> "4/6/8 choices audit failed: " + error.get());
+  }
+
+  @Test
+  void correctChoiceAwardsOneAnswerAndCelebratesWithoutBlockingNext() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    var error = new AtomicReference<Throwable>();
+    var stage = new Stage[1];
+    var app = new KidsMultiplicationApp(new PlayerProfile(null));
+    var quiz = MultiplicationQuiz.create(Difficulty.EASY, 1);
+    int expected = quiz.currentQuestion().correctAnswer();
+    String location = System.getProperty("screenshotsDir", "");
+    var out = location.isBlank() ? null : Files.createDirectories(Path.of(location));
+    try {
+      runOnFxAndWait(() -> {
+        app.getProfile().setAnswerSoundsEnabled(false);
+        stage[0] = new Stage();
+        app.start(stage[0]);
+        app.startQuiz(quiz);
+        var correct = findAll(app.getShell().getContentContainer(), SelectableTile.class)
+            .stream().filter(tile -> tile.getTitle().equals(Integer.toString(expected)))
+            .findFirst().orElseThrow();
+        correct.fire();
+        correct.fire();
+        var paper = app.getShell().lookup("#answerConfetti");
+        if (quiz.answeredCount() != 1 || paper == null || !paper.isMouseTransparent()) {
+          throw new AssertionError("A correct choice must lock once and show non-blocking confetti");
+        }
+      }, error);
+      assertNull(error.get());
+      pause(180);
+      capture(stage[0], out, "12_correct_confetti_light.png", error);
+      advanceNextQuestion(app, error);
+      runOnFxAndWait(() -> {
+        if (app.getShell().lookup("#answerConfetti") != null || app.getProfile().completedSessions() != 1) {
+          throw new AssertionError("Advancing during confetti should finish exactly one round");
+        }
+      }, error);
+      assertNull(error.get());
+    } finally {
+      runOnFxAndWait(() -> { if (stage[0] != null) stage[0].close(); }, new AtomicReference<>());
+    }
   }
 
   private static void advanceToChoiceCount(

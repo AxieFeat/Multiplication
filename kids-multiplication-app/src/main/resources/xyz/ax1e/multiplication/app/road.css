@@ -1,0 +1,29 @@
+.road-poster { -fx-background-color: -desk-info-border, -desk-info-wash; -fx-background-insets: 0 0 -3 0, 0; -fx-background-radius: 26; -fx-padding: 22 18 18 18; }
+.road-kicker { -fx-text-fill: -desk-info-ink; -fx-font-size: 11px; -fx-font-weight: bold; }
+.road-title { -fx-text-fill: -desk-ink; -fx-font-weight: bold; -fx-font-size: 37px; -fx-text-alignment: center; }
+.road-invite, .road-caption { -fx-text-fill: -desk-ink-secondary; -fx-text-alignment: center; }
+.road-invite { -fx-font-size: 16px; }
+.road-caption { -fx-font-size: 12px; }
+.road-sun { -fx-fill: -desk-warning; }
+.road-hill-far { -fx-fill: -desk-success-border; }
+.road-hill { -fx-fill: -desk-success; }
+.road-cloud { -fx-fill: -desk-surface; -fx-stroke: -desk-info-border; -fx-stroke-width: 2; -fx-stroke-line-join: round; }
+.road-band { -fx-fill: transparent; -fx-stroke-width: 7; -fx-stroke-line-cap: round; }
+.road-band.rose { -fx-stroke: -desk-danger; }
+.road-band.sunny { -fx-stroke: -desk-warning; }
+.road-band.mint { -fx-stroke: -desk-success; }
+.road-band.iris { -fx-stroke: -desk-accent; }
+.road-footpath { -fx-fill: transparent; -fx-stroke: -desk-surface; -fx-stroke-width: 2; -fx-stroke-dash-array: 4 5; -fx-stroke-line-cap: round; }
+.road-face, .road-pole, .road-glint { -fx-fill: transparent; -fx-stroke: -desk-ink; -fx-stroke-width: 2.4; -fx-stroke-line-cap: round; }
+.road-glint { -fx-stroke: -desk-warning; -fx-stroke-width: 3; }
+.road-flag { -fx-fill: -desk-danger; }
+.road-track { -fx-background-color: -desk-info-wash; -fx-background-radius: 13; }
+.road-line { -fx-fill: transparent; -fx-stroke: -desk-info-border; -fx-stroke-width: 3; -fx-stroke-line-join: round; }
+.road-current { -fx-fill: -desk-surface; -fx-stroke: -desk-accent; -fx-stroke-width: 3; }
+.road-later { -fx-fill: -desk-surface; -fx-stroke: -desk-info-border; -fx-stroke-width: 2; }
+.road-right { -fx-fill: -desk-success-ink; }
+.road-retry { -fx-fill: -desk-warning-ink; }
+.road-mark { -fx-fill: transparent; -fx-stroke: -desk-surface; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.road-pill { -fx-text-fill: -desk-accent-ink; -fx-font-weight: bold; -fx-background-color: -desk-accent-wash; -fx-background-radius: 16; -fx-padding: 4 11; }
+.road-question { -fx-padding: 13 17; }
+.road-finish { -fx-padding: 10 18; -fx-background-color: -desk-info-wash; -fx-background-radius: 16; }
