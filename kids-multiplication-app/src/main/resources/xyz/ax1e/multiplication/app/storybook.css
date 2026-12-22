@@ -1,0 +1,30 @@
+/* The jacket, paper edges and ink all follow the active DeskUI palette. */
+.story-binding {
+  -fx-background-color: -desk-ink-secondary, -desk-rule, -desk-surface, -desk-rule, -desk-ink-secondary;
+  -fx-background-insets: 0, 1 4 5 4, 1 4 7 4, 1 4 9 4, 0 0 12 0;
+  -fx-background-radius: 12, 8, 8, 8, 10;
+  -fx-padding: 7 7 16 7;
+}
+.story-page {
+  -fx-background-color: -desk-surface;
+  -fx-background-radius: 5;
+  -fx-padding: 23 25 22 25;
+}
+.story-art-page { -fx-background-color: linear-gradient(to right, -desk-warning-wash 89%, -desk-wash 100%); }
+.story-title-page { -fx-background-color: linear-gradient(to right, -desk-wash 0%, -desk-surface 8%); }
+.story-ribbon {
+  -fx-background-color: -desk-accent;
+  -fx-shape: "M0,0 L20,0 L20,32 L10,25 L0,32 Z";
+}
+.story-title { -fx-font-size: 41px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
+.story-caption { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -desk-accent-ink; }
+.story-text { -fx-font-size: 17px; -fx-text-fill: -desk-ink; }
+.story-small { -fx-font-size: 13px; -fx-text-fill: -desk-ink-secondary; }
+.story-equation { -fx-font-size: 50px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
+
+.page-progress { -fx-pref-height: 7; -fx-min-height: 7; -fx-max-height: 7; }
+.page-progress .track { -fx-background-color: -desk-wash; -fx-background-radius: 6; }
+.page-progress .bar {
+  -fx-background-color: -desk-accent; -fx-padding: 3 0; -fx-background-radius: 6;
+  -fx-background-insets: 0;
+}

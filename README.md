@@ -2,7 +2,13 @@
 
 [English](README.md) | [Русский](README_ru.md) | [AI Agent Guide (AGENTS.md)](AGENTS.md)
 
-Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
+Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
+
+## Fox and the letter
+
+Turn a question at a time to help a fox deliver a letter. The three chapters advance with the actual quiz; the gate, footbridge and tower are original JavaFX illustrations. The cover starts a round immediately, with setup behind one disclosure and optional review after the ending.
+
+[Book cover](docs/previews/home.png) · [An illustrated question](docs/previews/quiz.png)
 
 ---
 

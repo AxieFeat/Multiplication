@@ -107,13 +107,17 @@ class VisualScreenshotAudit {
     pause(450);
     capture(stageHolder[0], outDir, "01_start_light_top.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> {
+      disclosure(appHolder[0], "setupOptions", true);
+      appHolder[0].getShell().getPageScroll().setVvalue(1.0);
+    }, error);
     pause(200);
     capture(stageHolder[0], outDir, "02_start_light_bottom.png", error);
 
     // 2. Start screen (Dark - Space Explorer)
     runOnFxAndWait(
         () -> {
+          disclosure(appHolder[0], "setupOptions", false);
           appHolder[0].getShell().getPageScroll().setVvalue(0.0);
           DeskThemeManager.setColorMode(ColorMode.DARK);
         },
@@ -175,8 +179,9 @@ class VisualScreenshotAudit {
             () -> {
               var root = appHolder[0].getShell().getContentContainer();
               var tiles = findAll(root, SelectableTile.class);
-              // Pick a tile and fire it
-              tiles.getFirst().fire();
+              int expected = extractExpectedAnswer(root);
+              tiles.stream().filter(t -> !t.getTitle().equals(Integer.toString(expected)))
+                  .findFirst().orElseThrow().fire();
             },
             error);
         pause(400);
@@ -230,7 +235,10 @@ class VisualScreenshotAudit {
     pause(550); // allow ring & chart timeline animations to finish!
     capture(stageHolder[0], outDir, "09_results_top_light.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> {
+      disclosure(appHolder[0], "roundReview", true);
+      appHolder[0].getShell().getPageScroll().setVvalue(1.0);
+    }, error);
     pause(250);
     capture(stageHolder[0], outDir, "10_results_table_light.png", error);
 
@@ -287,6 +295,7 @@ class VisualScreenshotAudit {
     // Fix 1: SegmentedControl indicator wall-squash (must NEVER escape bounds on overshoot)
     runOnFxAndWait(
         () -> {
+          disclosure(appHolder[0], "setupOptions", true);
           appHolder[0].getShell().getPageScroll().setVvalue(1.0);
           var segs = findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class);
           var seg = segs.getLast();
@@ -469,6 +478,9 @@ class VisualScreenshotAudit {
           }
           appHolder[0].startQuiz(quiz20);
           appHolder[0].showResultsScreen();
+          if (appHolder[0].getProfile().completedSessions() != 1)
+            throw new AssertionError("Rendering the same result twice must not record a second session");
+          disclosure(appHolder[0], "roundReview", true);
         },
         error);
     pause(550);
@@ -623,6 +635,80 @@ class VisualScreenshotAudit {
     runOnFxAndWait(() -> stageHolder[0].close(), error);
     Files.deleteIfExists(tempProfile);
     assertNull(error.get(), () -> "Close-up fixes audit failed: " + error.get());
+  }
+
+  @Test
+  void quickStartIsQuietAndBothAnswerActionsWorkFromTheKeyboard() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    var file = Files.createTempFile("kidsmult-play-", ".properties");
+    var error = new AtomicReference<Throwable>();
+    runOnFxAndWait(() -> {
+      var app = new KidsMultiplicationApp(new PlayerProfile(file));
+      var stage = new Stage();
+      try {
+        app.start(stage);
+        var root = app.getShell().getContentContainer();
+        if (!findAll(root, ChipGroup.class).isEmpty()
+            || !findAll(root, SegmentedControl.class).isEmpty())
+          throw new AssertionError("Advanced setup must stay out of the default play screen");
+        ((Button) root.lookup("#quickStart")).fire();
+        if (root.lookup("#questionPrompt") == null)
+          throw new AssertionError("Quick start must open the first question immediately");
+        var quiz = MultiplicationQuiz.create(Difficulty.EASY, TrainingMode.CLASSIC,
+            List.of(2), 1, Set.of());
+        app.startQuiz(quiz);
+        int rightKey = quiz.currentQuestion().options().indexOf(quiz.currentQuestion().correctAnswer()) + 1;
+        var key = javafx.scene.input.KeyCode.valueOf("DIGIT" + rightKey);
+        for (int press = 0; press < 2; press++)
+          stage.getScene().getRoot().fireEvent(new javafx.scene.input.KeyEvent(
+              javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
+        if (quiz.answeredCount() != 1 || quiz.correctCount() != 1)
+          throw new AssertionError("The correct shortcut must count exactly once");
+        stage.getScene().getRoot().fireEvent(new javafx.scene.input.KeyEvent(
+            javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.ENTER,
+            false, false, false, false));
+        if (root.lookup("#storyEnding") == null)
+          throw new AssertionError("The final question must open the epilogue");
+        if (root.lookup("#roundReview") == null || !findAll(root, TableView.class).isEmpty())
+          throw new AssertionError("Enter must open the concise result with its review folded");
+        disclosure(app, "roundReview", true);
+        if (findAll(root, TableView.class).getFirst().getItems().size() != 1)
+          throw new AssertionError("One answered example should be available for review");
+      } finally {
+        stage.close();
+      }
+    }, error);
+    Files.deleteIfExists(file);
+    assertNull(error.get(), () -> "Play flow failed: " + error.get());
+  }
+
+  @Test
+  void theStoryAdvancesWithTheQuestions() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    var file = Files.createTempFile("kidsmult-story-", ".properties");
+    var error = new AtomicReference<Throwable>();
+    runOnFxAndWait(() -> {
+      var app = new KidsMultiplicationApp(new PlayerProfile(file));
+      var stage = new Stage();
+      try {
+        app.start(stage);
+        var quiz = MultiplicationQuiz.create(Difficulty.EASY, TrainingMode.CLASSIC,
+            List.of(2), 6, Set.of());
+        for (int i = 0; i < quiz.totalQuestions(); i++) {
+          app.startQuiz(quiz);
+          var labels = findAll(app.getShell().getContentContainer(), Label.class);
+          int chapter = 1 + i / 2;
+          String expected = "ГЛАВА " + chapter + " ИЗ 3";
+          if (labels.stream().noneMatch(l -> expected.equals(l.getText())))
+            throw new AssertionError("Missing chapter marker " + expected);
+          quiz.submitAnswer(quiz.currentQuestion().correctAnswer(), 700);
+        }
+      } finally {
+        stage.close();
+      }
+    }, error);
+    Files.deleteIfExists(file);
+    assertNull(error.get(), () -> "Chapter progression failed: " + error.get());
   }
 
   @Test
@@ -785,20 +871,19 @@ class VisualScreenshotAudit {
         error);
   }
 
+  private static void disclosure(KidsMultiplicationApp app, String id, boolean open) {
+    var root = app.getShell().getContentContainer();
+    var toggle = (ToggleButton) root.lookup("#" + id);
+    if (toggle == null) throw new AssertionError("Missing disclosure: " + id);
+    if (toggle.isSelected() != open) toggle.fire();
+    root.applyCss();
+    root.layout();
+  }
+
   private static int extractExpectedAnswer(Parent root) {
-    for (var lbl : findAll(root, javafx.scene.control.Label.class)) {
-      String txt = lbl.getText();
-      if (txt != null && txt.contains("×") && txt.contains("=")) {
-        String[] parts = txt.replace("=", "").replace("?", "").strip().split("×");
-        if (parts.length == 2) {
-          try {
-            return Integer.parseInt(parts[0].strip()) * Integer.parseInt(parts[1].strip());
-          } catch (NumberFormatException ignored) {
-          }
-        }
-      }
-    }
-    return 56;
+    String prompt = root.lookup("#questionPrompt").getAccessibleText();
+    String[] factors = prompt.substring(0, prompt.indexOf('=')).split("×");
+    return Integer.parseInt(factors[0].strip()) * Integer.parseInt(factors[1].strip());
   }
 
   private static void advanceNextQuestion(
@@ -806,14 +891,10 @@ class VisualScreenshotAudit {
     runOnFxAndWait(
         () -> {
           var root = app.getShell().getContentContainer();
-          for (var btn : findAll(root, javafx.scene.control.Button.class)) {
-            if (btn.isVisible()
-                && !btn.isDisable()
-                && (btn.getText().contains("Следующий") || btn.getText().contains("итоги"))) {
-              btn.fire();
-              break;
-            }
-          }
+          var btn = (Button) root.lookup("#nextQuestion");
+          if (btn == null || !btn.isVisible() || btn.isDisabled())
+            throw new AssertionError("Expected an enabled next-question action after answering");
+          btn.fire();
         },
         error);
   }
