@@ -1,0 +1,54 @@
+/* Shop fittings pick up semantic DeskUI tones, including in Kids Dark and Studio. */
+.candy .workspace-frame, .candy .page-scroll > .viewport { -fx-background-color: -desk-warning-wash; }
+.candy .shopfront, .candy .receipt, .candy .candy-round {
+  -fx-background-color: -desk-surface;
+  -fx-padding: 18 22;
+  -fx-background-radius: 19;
+  -fx-border-radius: 19;
+  -fx-border-color: -desk-warning-border;
+  -fx-border-width: 2;
+  -fx-spacing: 13;
+}
+.candy .shopfront .label { -fx-text-alignment: center; }
+.candy .display-title {
+  -fx-font-size: 39px;
+  -fx-font-weight: bold;
+  -fx-text-fill: -desk-ink;
+}
+.candy .eyebrow {
+  -fx-text-fill: -desk-danger-ink;
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+}
+.candy .round-summary, .candy .story { -fx-text-fill: -desk-quiet; }
+.candy .story { -fx-font-size: 16px; }
+.candy .order-ticket {
+  -fx-padding: 13 19;
+  -fx-background-color: -desk-warning-wash;
+  -fx-background-radius: 13;
+  -fx-border-color: -desk-warning-border;
+  -fx-border-width: 0 0 2;
+  -fx-border-style: dashed;
+  -fx-border-radius: 13;
+}
+.candy .math-expression { -fx-font-size: 55px; }
+.candy .jar-caption { -fx-font-size: 13px; -fx-text-fill: -desk-quiet; }
+.candy .receipt { -fx-border-style: dashed; }
+.candy .result-count { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -desk-accent-ink; }
+.candy .button.details-toggle { -fx-min-height: 44; -fx-padding: 8 16; }
+.candy .keyboard-key { -fx-background-radius: 12; -fx-border-radius: 12; }
+.candy .choice-tile.flavour-0 .keyboard-key { -fx-background-color: -desk-accent-wash; -fx-text-fill: -desk-accent-ink; }
+.candy .choice-tile.flavour-1 .keyboard-key { -fx-background-color: -desk-success-wash; -fx-text-fill: -desk-success-ink; }
+.candy .choice-tile.flavour-2 .keyboard-key { -fx-background-color: -desk-warning-wash; -fx-text-fill: -desk-warning-ink; }
+.candy .choice-tile.flavour-3 .keyboard-key { -fx-background-color: -desk-info-wash; -fx-text-fill: -desk-info-ink; }
+.candy .candy-mark {
+  -fx-shape: "M0 1 L7 4 Q12 -3 18 4 L25 1 L24 7 L25 13 L18 10 Q12 17 7 10 L0 13 L1 7 Z";
+}
+.candy .flavour-0 .candy-mark { -fx-background-color: -desk-accent-border; }
+.candy .flavour-1 .candy-mark { -fx-background-color: -desk-success-border; }
+.candy .flavour-2 .candy-mark { -fx-background-color: -desk-warning-border; }
+.candy .flavour-3 .candy-mark { -fx-background-color: -desk-info-border; }
+.candy .choice-tile:locked .candy-mark { -fx-opacity: 0; }
+.candy .button.selectable-tile.choice-tile { -fx-background-radius: 25, 22; }
+.candy .button.selectable-tile.choice-tile .selectable-tile-title { -fx-font-size: 25px; }
+.candy .button:focused { -fx-border-color: -desk-focus-ring; -fx-border-width: 2; }

@@ -15,6 +15,8 @@ import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.VirtualFlow;
@@ -107,13 +109,18 @@ class VisualScreenshotAudit {
     pause(450);
     capture(stageHolder[0], outDir, "01_start_light_top.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> {
+      var shell = appHolder[0].getShell();
+      ((Button) shell.lookup("#showSetup")).fire();
+      shell.getPageScroll().setVvalue(1.0);
+    }, error);
     pause(200);
     capture(stageHolder[0], outDir, "02_start_light_bottom.png", error);
 
     // 2. Start screen (Dark - Space Explorer)
     runOnFxAndWait(
         () -> {
+          ((Button) appHolder[0].getShell().lookup("#showSetup")).fire();
           appHolder[0].getShell().getPageScroll().setVvalue(0.0);
           DeskThemeManager.setColorMode(ColorMode.DARK);
         },
@@ -175,8 +182,15 @@ class VisualScreenshotAudit {
             () -> {
               var root = appHolder[0].getShell().getContentContainer();
               var tiles = findAll(root, SelectableTile.class);
-              // Pick a tile and fire it
-              tiles.getFirst().fire();
+              int answer = extractExpectedAnswer(root);
+              var wrong = tiles.stream().filter(t -> !t.getTitle().equals(Integer.toString(answer)))
+                  .findFirst().orElseThrow();
+              int digit = tiles.indexOf(wrong) + 1;
+              root.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+                  KeyCode.valueOf("DIGIT" + digit), false, false, false, false));
+              if (wrong.getState() != SelectableTile.State.WRONG || !wrong.isLocked()) {
+                throw new AssertionError("Digit shortcut must lock and mark the wrong tile");
+              }
             },
             error);
         pause(400);
@@ -230,7 +244,14 @@ class VisualScreenshotAudit {
     pause(550); // allow ring & chart timeline animations to finish!
     capture(stageHolder[0], outDir, "09_results_top_light.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> {
+      var shell = appHolder[0].getShell();
+      if (!findAll(shell.getContentContainer(), TableView.class).isEmpty()) {
+        throw new AssertionError("Results must not show a table before it is requested");
+      }
+      ((Button) shell.lookup("#showReview")).fire();
+      shell.getPageScroll().setVvalue(1.0);
+    }, error);
     pause(250);
     capture(stageHolder[0], outDir, "10_results_table_light.png", error);
 
@@ -287,6 +308,7 @@ class VisualScreenshotAudit {
     // Fix 1: SegmentedControl indicator wall-squash (must NEVER escape bounds on overshoot)
     runOnFxAndWait(
         () -> {
+          ((Button) appHolder[0].getShell().lookup("#showSetup")).fire();
           appHolder[0].getShell().getPageScroll().setVvalue(1.0);
           var segs = findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class);
           var seg = segs.getLast();
@@ -469,12 +491,25 @@ class VisualScreenshotAudit {
           }
           appHolder[0].startQuiz(quiz20);
           appHolder[0].showResultsScreen();
+          if (appHolder[0].getProfile().completedSessions() != 1) {
+            throw new AssertionError("Showing the same receipt twice must not award XP twice");
+          }
         },
         error);
     pause(550);
     capture(stageHolder[0], outDir, "fix08_09_results_top_dark.png", error);
 
-    // Verify Fix 11 (4 stat cards height == ring card height) & Fix 12 (subtitle gap >= 13px)
+    // Detailed charts are opt-in. The child first sees a result and what to do next.
+    runOnFxAndWait(() -> {
+      var shell = appHolder[0].getShell();
+      if (shell.lookup(".stock-metric-card") != null || shell.lookup(".table-view") != null) {
+        throw new AssertionError("Do not build hidden charts or tables for the result summary");
+      }
+      ((Button) shell.lookup("#showDetails")).fire();
+      shell.applyCss();
+      shell.layout();
+    }, error);
+    // Verify historical chart alignment after the child opens details.
     runOnFxAndWait(
         () -> {
           var root = appHolder[0].getShell().getContentContainer();
@@ -508,21 +543,21 @@ class VisualScreenshotAudit {
                     + "]");
           }
 
-          Node heading = root.lookup(".page-heading");
-          Node desc = heading.lookup(".page-description");
-          Button actionBtn = findAll((Parent) heading, Button.class).getFirst();
-          double gap =
-              desc.localToScene(desc.getBoundsInLocal()).getMinY()
-                  - actionBtn.localToScene(actionBtn.getBoundsInLocal()).getMaxY();
-          if (gap < 12.0) {
-            throw new AssertionError("Subtitle is too close to header button: gap=" + gap);
+          var result = root.lookup(".result-count");
+          if (result == null || !result.isVisible()) {
+            throw new AssertionError("The score must be shown as text, not just decoration");
           }
         },
         error);
     assertNull(error.get(), () -> "Fixes 11/12 failed: " + error.get());
 
-    // Scroll to DataTable on Results screen (Dark mode) -> top corners, gear icon, painted rows
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    // Show review separately from the optional charts.
+    runOnFxAndWait(() -> {
+      var shell = appHolder[0].getShell();
+      ((Button) shell.lookup("#showDetails")).fire();
+      ((Button) shell.lookup("#showReview")).fire();
+      shell.getPageScroll().setVvalue(1.0);
+    }, error);
     pause(250);
     capture(stageHolder[0], outDir, "fix03_04_table_top_dark.png", error);
 
@@ -707,6 +742,78 @@ class VisualScreenshotAudit {
     runOnFxAndWait(() -> stageHolder[0].close(), error);
     Files.deleteIfExists(tempProfile);
     assertNull(error.get(), () -> "4/6/8 choices audit failed: " + error.get());
+  }
+
+  @Test
+  void childCanStartWithoutSetupAndUseNumberShortcuts() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    String screenshots = System.getProperty("screenshotsDir", "");
+    Path output = screenshots.isBlank() ? null : Files.createDirectories(Path.of(screenshots));
+    Path profilePath = Files.createTempFile("kidsmult-story-", ".properties");
+    var error = new AtomicReference<Throwable>();
+    var stage = new Stage[1];
+    var app = new KidsMultiplicationApp[1];
+    var current = new MultiplicationQuiz[1];
+
+    try {
+      runOnFxAndWait(() -> {
+        var profile = new PlayerProfile(profilePath);
+        profile.setAnswerSoundsEnabled(false);
+        app[0] = new KidsMultiplicationApp(profile);
+        stage[0] = new Stage();
+        app[0].start(stage[0]);
+        var shell = app[0].getShell();
+        var page = shell.getContentContainer();
+        if (!findAll(page, SelectableTile.class).isEmpty()) {
+          throw new AssertionError("Setup choices must not compete with the start button on entry");
+        }
+        var start = (Button) shell.lookup("#startRound");
+        start.fire();
+        if (page.lookup(".math-expression") == null || page.lookup("#startRound") != null) {
+          throw new AssertionError("One click should start the round");
+        }
+
+        // There are seven choices and only three text inputs in this ten-question round;
+        // a choice is guaranteed at or after index four without relying on a random seed.
+        current[0] = MultiplicationQuiz.create(Difficulty.EASY, TrainingMode.CLASSIC,
+            List.of(3, 4), 10, Set.of());
+        while (current[0].answeredCount() < 4
+            || current[0].currentQuestion().type() != MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+          current[0].submitAnswer(current[0].currentQuestion().correctAnswer(), 2500);
+        }
+        app[0].startQuiz(current[0]);
+        shell.applyCss();
+        shell.layout();
+      }, error);
+      assertNull(error.get());
+      pause(350);
+      capture(stage[0], output, "variant_quiz_progress_light.png", error);
+      runOnFxAndWait(() -> {
+        var shell = app[0].getShell();
+        int before = current[0].answeredCount();
+        int digit = current[0].currentQuestion().options()
+            .indexOf(current[0].currentQuestion().correctAnswer()) + 1;
+        var code = KeyCode.valueOf("DIGIT" + digit);
+        for (int i = 0; i < 2; i++) {
+          shell.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+              false, false, false, false));
+        }
+        if (current[0].answeredCount() != before + 1) {
+          throw new AssertionError("A repeated shortcut must never count an extra answer");
+        }
+        Node previousPrompt = shell.lookup(".math-expression");
+        shell.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+            false, false, false, false));
+        Node nextPrompt = shell.lookup(".math-expression");
+        if (nextPrompt == null || nextPrompt == previousPrompt) {
+          throw new AssertionError("Enter should advance to the next question");
+        }
+      }, error);
+      assertNull(error.get());
+    } finally {
+      if (stage[0] != null) runOnFxAndWait(() -> stage[0].close(), new AtomicReference<>());
+      Files.deleteIfExists(profilePath);
+    }
   }
 
   private static void advanceToChoiceCount(

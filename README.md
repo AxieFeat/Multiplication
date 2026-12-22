@@ -6,10 +6,18 @@ Interactive, game-inspired multiplication table trainer for school children (age
 
 ---
 
+## Candy Shop edition
+
+Open a sweet shop, read the order slip and pick a wrapped answer or type it on the keypad. Each attempted problem adds exactly one sweet to the jar. At the end, a receipt gives the score; nothing is bought and mistakes never take sweets away.
+
+[Home screen](docs/previews/home.png) · [A round in progress](docs/previews/quiz.png)
+
+The header lets you mute sounds and switch off confetti separately. Digits 1–8 select answer tiles; Enter checks a typed answer or advances after feedback.
+
 ## Features
 
 * **3 Mission Formats**:
-  * **Classic Practice** — sequential questions (4/6-card multiple choice + manual input with optional on-screen `KeyPad`), strict forward-only progression, and immediate answer locking & feedback.
+  * **Classic Practice** — sequential questions (4/6/8-card multiple choice + manual input with optional on-screen `KeyPad`), strict forward-only progression, and immediate answer locking & feedback.
   * **Turbo Blitz ⚡** — speed bonuses for answers solved under 3.5 seconds.
   * **Boss Hunt 🏆** — focuses on tricky school products (`6×7`, `7×8`, `8×9`) and previously missed pairs with a live Boss Health bar.
 * **Smart `MathCoach`** — teaches memorable school rhymes and mental-math decomposition secrets right when a mistake happens.
