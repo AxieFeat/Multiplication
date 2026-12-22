@@ -1,0 +1,49 @@
+/* Each toy has a raised edge. All materials are built from semantic light/dark tokens. */
+.block-mat {
+  -fx-background-color: -desk-rule, -desk-surface;
+  -fx-background-insets: 0, 0 0 5 0;
+  -fx-background-radius: 27;
+  -fx-border-color: -desk-rule;
+  -fx-border-radius: 27;
+  -fx-padding: 25 21 28 21;
+}
+.block-title { -fx-font-size: 41px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
+.block-tag { -fx-padding: 6 14; -fx-background-radius: 20; -fx-background-color: -desk-accent-wash;
+  -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -desk-accent-ink; }
+.toy-face {
+  -fx-min-width: 77; -fx-pref-width: 77; -fx-min-height: 83; -fx-pref-height: 83;
+  -fx-max-width: 77; -fx-max-height: 83;
+  -fx-background-radius: 16, 15, 11; -fx-background-insets: 0, 1 1 7 1, 7 7 13 7;
+  -fx-padding: 0 0 7 0;
+}
+.toy-mint { -fx-background-color: -desk-success-ink, -desk-success-border, -desk-success-wash; }
+.toy-honey { -fx-background-color: -desk-warning-ink, -desk-warning-border, -desk-warning-wash; }
+.toy-violet { -fx-background-color: -desk-accent-ink, -desk-accent-border, -desk-accent-wash; }
+.toy-slot { -fx-background-color: -desk-rule; -fx-background-insets: 0; -fx-background-radius: 15;
+  -fx-border-color: -desk-glyph; -fx-border-radius: 15; -fx-border-style: dashed;
+  -fx-border-insets: 5; -fx-padding: 0; }
+.block-number, .block-operator { -fx-font-size: 40px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
+.toy-slot .block-number { -fx-text-fill: -desk-quiet; }
+.block-operator { -fx-font-size: 30px; }
+.block-start { -fx-min-width: 205; -fx-min-height: 52; -fx-font-size: 19px; }
+.block-instruction { -fx-font-size: 16px; -fx-text-fill: -desk-ink-secondary; }
+.block-mat .button.selectable-tile.choice-tile {
+  -fx-min-height: 72; -fx-padding: 8 10 12 10;
+}
+.block-mat .button.selectable-tile.choice-tile .selectable-tile-title {
+  -fx-font-size: 25px; -fx-font-weight: bold;
+}
+.result-block {
+  -fx-alignment: center; -fx-min-width: 32; -fx-min-height: 34;
+  -fx-background-insets: 0, 1 1 4 1; -fx-background-radius: 7;
+  -fx-font-size: 17px; -fx-font-weight: bold;
+}
+.block-solved { -fx-background-color: -desk-success-border, -desk-success-wash; -fx-text-fill: -desk-success-ink; }
+.block-practice { -fx-background-color: -desk-rule, -desk-workspace; -fx-text-fill: -desk-ink-secondary; }
+
+.page-progress { -fx-pref-height: 7; -fx-min-height: 7; -fx-max-height: 7; }
+.page-progress .track { -fx-background-color: -desk-wash; -fx-background-radius: 6; }
+.page-progress .bar {
+  -fx-background-color: -desk-accent; -fx-padding: 3 0; -fx-background-radius: 6;
+  -fx-background-insets: 0;
+}

@@ -2,7 +2,13 @@
 
 [English](README.md) | [Русский](README_ru.md) | [AI Agent Guide (AGENTS.md)](AGENTS.md)
 
-Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
+Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
+
+## Number blocks
+
+A single play button opens a round. A tactile block for each operand keeps the equation in the centre of the mat, and each answer earns a place in the final row of blocks. Setup and the detailed answer review can be opened when needed.
+
+[Play mat](docs/previews/home.png) · [Number blocks in a round](docs/previews/quiz.png)
 
 ---
 
