@@ -1,0 +1,31 @@
+.album-spread {
+    -fx-background-color: -desk-rule, -desk-surface;
+    -fx-background-insets: 0 0 -4 0, 0;
+    -fx-background-radius: 20;
+    -fx-border-color: -desk-rule;
+    -fx-border-radius: 20;
+}
+.album-left { -fx-padding: 26 24 22 28; }
+.album-right { -fx-padding: 15; -fx-background-color: -desk-accent-wash; -fx-background-radius: 18; }
+.album-kicker, .album-tab { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -desk-accent-ink; }
+.album-tab { -fx-background-color: -desk-surface; -fx-background-radius: 12; -fx-padding: 4 13; }
+.album-cover-title { -fx-font-size: 44px; -fx-font-weight: bold; -fx-line-spacing: -7; -fx-text-fill: -desk-ink; }
+.album-invite { -fx-font-size: 16px; -fx-text-fill: -desk-ink-secondary; }
+.sticker-board { -fx-padding: 5 0; }
+.sticker-slot { -fx-padding: 5 8; -fx-border-radius: 12; -fx-background-radius: 12; -fx-min-width: 77; }
+.earned-slot { -fx-background-color: -desk-surface; -fx-border-color: -desk-accent-border; }
+.empty-slot { -fx-border-color: -desk-accent-border; -fx-border-style: segments(4,4); }
+.sticker-caption { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -desk-ink-secondary; }
+.sticker-cut { -fx-stroke: -desk-surface; -fx-stroke-width: 4px; -fx-stroke-line-join: round; }
+.sticker-cut.warm { -fx-fill: -desk-warning; }
+.sticker-cut.rose { -fx-fill: -desk-danger; }
+.sticker-cut.violet { -fx-fill: -desk-accent; }
+.sticker-cut.mint { -fx-fill: -desk-success; }
+.sticker-cut.unearned { -fx-fill: -desk-rule; }
+.sticker-ink { -fx-fill: transparent; -fx-stroke: -desk-ink; -fx-stroke-width: 2px; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.album-progress { -fx-padding: 10 14; -fx-background-color: -desk-surface; -fx-background-radius: 12; }
+.album-folio { -fx-font-size: 23px; -fx-font-weight: bold; -fx-padding: 4 11; -fx-background-color: -desk-warning-wash; -fx-background-radius: 8; -fx-text-fill: -desk-warning-ink; -fx-rotate: -5; }
+.album-question { -fx-background-color: -desk-surface; -fx-border-color: -desk-rule; -fx-border-radius: 18; -fx-padding: 18 24; }
+.album-expression { -fx-padding: 8 12; -fx-background-color: -desk-accent-wash; -fx-background-radius: 12; -fx-text-fill: -desk-accent-ink; }
+.album-result { -fx-padding: 9 17; -fx-background-color: -desk-success-wash; -fx-background-radius: 14; }
+.album-progress .quiz-progress { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 2 0; }

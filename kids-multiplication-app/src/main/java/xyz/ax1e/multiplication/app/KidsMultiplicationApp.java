@@ -6,8 +6,6 @@ import desk.ui.chart.HeatmapGrid;
 import desk.ui.control.ChipGroup;
 import desk.ui.control.SegmentedControl;
 import desk.ui.control.SelectableTile;
-import desk.ui.control.display.Avatar;
-import desk.ui.control.display.EmptyState;
 import desk.ui.control.display.StatusChip;
 import desk.ui.control.feedback.Callout;
 import desk.ui.control.feedback.FeedbackBanner;
@@ -100,18 +98,19 @@ public final class KidsMultiplicationApp extends Application {
     shell =
         WorkspaceShell.minimal(
             "Таблица умножения",
-            Icons.ROCKET,
-            "Космическая академия счёта · Тренажёр таблицы умножения");
-    shell.setMaxContentWidth(920);
+            Icons.BOOK,
+            "Альбом наклеек · Учимся умножать");
+    shell.setMaxContentWidth(880);
 
     answerEffects = new AnswerEffects(shell.overlayRoot(), profile);
     primaryStage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, e -> answerEffects.close());
 
     var scene = new Scene(shell, 1080, 800);
     DeskKit.init(scene, KidsTheme.INSTANCE, ColorMode.LIGHT);
+    scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("album.css")).toExternalForm());
     scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleGlobalKeys);
 
-    primaryStage.setTitle("Таблица умножения — Игровой тренажёр");
+    primaryStage.setTitle("Таблица умножения · Альбом наклеек");
     try (var iconStream = KidsMultiplicationApp.class.getResourceAsStream("icon.png")) {
       if (iconStream != null) {
         primaryStage.getIcons().add(new javafx.scene.image.Image(iconStream));
@@ -242,7 +241,7 @@ public final class KidsMultiplicationApp extends Application {
     activeAdvanceAction = null;
     activeShortcutActions.clear();
 
-    shell.setLocation("Командный центр");
+    shell.setLocation("Мой альбом");
     configureIdleHeader();
 
     Runnable launchMission =
@@ -254,9 +253,6 @@ public final class KidsMultiplicationApp extends Application {
                     selectedFactors,
                     selectedCount,
                     profile.weakCanonicalPairs()));
-
-    // 1. Hero Student Progress Banner Card (with quick-start CTA right at the top!)
-    var heroCard = buildHeroProfileCard(launchMission);
 
     // 2. Mission Mode Selection (Classic, Blitz, Boss)
     Map<TrainingMode, SelectableTile> modeTiles = new LinkedHashMap<>();
@@ -353,24 +349,13 @@ public final class KidsMultiplicationApp extends Application {
         .selectedProperty()
         .addListener((o, a, val) -> showOnScreenKeyPad = val);
 
-    var startButton =
-        Ui.primaryButton(
-            "Начать приключение!",
-            Icons.PLAY,
-            launchMission);
-    startButton.setMinHeight(48);
-    startButton.setMinWidth(230);
-
-    var launchRow = new HBox(16, keypadToggle, Ui.spacer(), startButton);
-    launchRow.setAlignment(Pos.CENTER_LEFT);
-
     var countSection =
         Ui.card(
             Ui.sectionHeading("3. Количество примеров"),
             countControl,
             summaryHint,
             Ui.divider(),
-            launchRow);
+            keypadToggle);
 
     refreshUi[0] =
         () -> {
@@ -411,59 +396,19 @@ public final class KidsMultiplicationApp extends Application {
     rebuildFactorChips.run();
     refreshUi[0].run();
 
-    shell.setPage(heroCard, modeSection, difficultySection, countSection);
-  }
-
-  private Node buildHeroProfileCard(Runnable onQuickStart) {
-    var rank = profile.rank();
-    var nextRank = rank.next();
-    var avatar = Avatar.ofIcon(Icons.ROCKET, 52, true);
-
-    var titleRow =
-        new HBox(
-            10,
-            Ui.sectionTitle("Уровень " + rank.level + " · " + rank.title),
-            new StatusChip(profile.totalXp() + " XP", StatusChip.Tone.INFO, Icons.STAR));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
-
-    var xpBar = new ProgressBar(profile.progressToNextRank());
-    xpBar.setMaxWidth(Double.MAX_VALUE);
-    xpBar.setPrefHeight(10);
-
-    String rankHint =
-        nextRank == null
-            ? "Максимальный ранг достигнут! Ты настоящая Легенда умножения!"
-            : "До звания «" + nextRank.title + "» осталось " + profile.xpToNextRank() + " XP";
-
-    var progressCol = new VBox(6, titleRow, xpBar, Ui.muted(rankHint));
-    HBox.setHgrow(progressCol, Priority.ALWAYS);
-
-    var quickStartBtn = Ui.primaryButton("Быстрый старт", Icons.PLAY, onQuickStart);
-    quickStartBtn.setMinHeight(44);
-
-    var chipsCol =
-        new FlowPane(
-            8,
-            8,
-            new StatusChip(
-                "Рекорд серии: " + profile.bestStreak(), StatusChip.Tone.WARNING, Icons.FLAME),
-            new StatusChip(
-                "Освоено: " + profile.masteredCellsCount() + " / 81",
-                StatusChip.Tone.SUCCESS,
-                Icons.CHECK),
-            new StatusChip(
-                "Награды: "
-                    + profile.unlockedAchievements().size()
-                    + " / "
-                    + Achievement.values().length,
-                StatusChip.Tone.NEUTRAL,
-                Icons.TROPHY));
-    chipsCol.setAlignment(Pos.CENTER_LEFT);
-
-    var topRow = new HBox(16, avatar, progressCol, quickStartBtn);
-    topRow.setAlignment(Pos.CENTER_LEFT);
-
-    return Ui.card(topRow, chipsCol);
+    var setup = Ui.column(12, modeSection, difficultySection, countSection);
+    setup.setVisible(false);
+    setup.managedProperty().bind(setup.visibleProperty());
+    var edit = Ui.textButton("Настроить занятие", () -> setup.setVisible(!setup.isVisible()));
+    edit.setId("albumSettings");
+    setup.visibleProperty().addListener((o, a, open) -> {
+      edit.setText(open ? "Свернуть настройки" : "Настроить занятие");
+      if (open) Platform.runLater(() -> shell.getPageScroll().setVvalue(.52));
+    });
+    var play = Ui.primaryButton("Начать занятие", Icons.PLAY, launchMission);
+    play.setMinHeight(46);
+    var cover = StickerAlbum.cover(profile, play, edit, this::openPythagorasAndBadgesDrawer);
+    shell.setPage(cover, setup);
   }
 
   // =========================================================================
@@ -472,7 +417,7 @@ public final class KidsMultiplicationApp extends Application {
 
   public void startQuiz(MultiplicationQuiz newQuiz) {
     this.quiz = newQuiz;
-    this.progressBar = new SegmentedProgressBar(newQuiz.totalQuestions());
+    this.progressBar = new SegmentedProgressBar(newQuiz.totalQuestions()).setCountersVisible(false);
     showCurrentQuestion();
   }
 
@@ -497,7 +442,7 @@ public final class KidsMultiplicationApp extends Application {
     updateProgressBar(currentIndex);
 
     var pageNodes = new ArrayList<Node>();
-    pageNodes.add(progressBar);
+    pageNodes.add(StickerAlbum.progress(progressBar));
 
     // Optional Boss Health Bar in BOSS mode!
     ProgressBar bossHpBar = null;
@@ -555,7 +500,7 @@ public final class KidsMultiplicationApp extends Application {
     metaRow.getChildren().addAll(Ui.spacer(), Ui.label(shortcutText, "muted"));
 
     // Giant centered math expression
-    var expressionLabel = Ui.label(question.prompt(), "math-expression");
+    var expressionLabel = Ui.label(question.prompt(), "math-expression", "album-expression");
     expressionLabel.setMaxWidth(Double.MAX_VALUE);
     expressionLabel.setAlignment(Pos.CENTER);
 
@@ -605,7 +550,7 @@ public final class KidsMultiplicationApp extends Application {
         };
 
     var questionCard = Ui.card(metaRow, expressionLabel);
-    questionCard.getStyleClass().add("math-prompt-card");
+    questionCard.getStyleClass().addAll("math-prompt-card", "album-question");
     questionCard.setSpacing(16);
 
     if (question.type() == QuestionType.MULTIPLE_CHOICE) {
@@ -943,6 +888,7 @@ public final class KidsMultiplicationApp extends Application {
     var heading = Ui.pageHeading(headline, subtitle, actions.toArray(Node[]::new));
 
     var pageNodes = new ArrayList<Node>();
+    pageNodes.add(StickerAlbum.resultNote(profile));
     pageNodes.add(heading);
 
     // Stars & Rank reward banner card
@@ -1003,7 +949,7 @@ public final class KidsMultiplicationApp extends Application {
     statGrid.setMaxHeight(Double.MAX_VALUE);
 
     var metricsRow = new ResponsiveColumns(ring, statGrid, 36, 620, 14);
-    pageNodes.add(metricsRow);
+
 
     long fastCorrect = quiz.speedBonusCount();
     long regularCorrect = Math.max(0, correct - fastCorrect);
@@ -1014,7 +960,13 @@ public final class KidsMultiplicationApp extends Application {
                 new Charts.Segment("Молниеносно (<3.5с)", fastCorrect, "segment-blue", "#4f46e5"),
                 new Charts.Segment("Верно", regularCorrect, "segment-green", "#10b981"),
                 new Charts.Segment("Ошибки", wrong, "segment-red", "#f43f5e")));
-    pageNodes.add(distribution);
+    var stats = Ui.column(12, metricsRow, distribution);
+    stats.setVisible(false);
+    stats.managedProperty().bind(stats.visibleProperty());
+    var more = Ui.textButton("Показать статистику", () -> stats.setVisible(!stats.isVisible()));
+    more.setId("albumStats");
+    stats.visibleProperty().addListener((o, a, open) -> more.setText(open ? "Скрыть статистику" : "Показать статистику"));
+    pageNodes.addAll(List.of(more, stats));
 
     // Filterable Review Table
     var filterControl = new SegmentedControl<ReviewFilter>();

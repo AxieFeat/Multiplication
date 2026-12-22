@@ -4,6 +4,12 @@
 
 Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
 
+## Sticker album
+
+An open sticker book pairs one start button with six collectible badges tied to real achievements. Setup and detailed statistics unfold on demand.
+
+[Home](docs/previews/home.png) · [Quiz](docs/previews/quiz.png)
+
 ---
 
 ## Features
