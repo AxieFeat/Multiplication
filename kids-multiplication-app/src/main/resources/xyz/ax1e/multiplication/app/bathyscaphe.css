@@ -1,0 +1,44 @@
+/* The radar display and observation glass are separate from the controls: no text over artwork. */
+.dive-kicker {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-padding: 2 0;
+  -fx-text-fill: -desk-info-ink;
+}
+.dive-title { -fx-font-size: 35px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
+.dive-centered .label { -fx-text-alignment: center; }
+.dive-centered .muted, .dive-caption { -fx-text-fill: -desk-quiet; }
+.dive-deck {
+  -fx-padding: 20 24;
+  -fx-spacing: 13;
+  -fx-background-color: -desk-surface;
+  -fx-background-radius: 28;
+  -fx-border-color: -desk-info-border;
+  -fx-border-radius: 28;
+}
+.dive-deck .button.primary { -fx-min-height: 44; -fx-font-size: 16px; }
+.mode-light .dive-deck .button.primary { -fx-background-color: -desk-info-ink; }
+.mode-light .dive-deck .button.primary:hover { -fx-background-color: derive(-desk-info-ink,-10%); }
+.dive-instrument {
+  -fx-padding: 18;
+  -fx-min-height: 170;
+  -fx-background-color: -desk-info-wash;
+  -fx-background-radius: 28;
+  -fx-border-color: -desk-info-border;
+  -fx-border-width: 2;
+  -fx-border-radius: 28;
+}
+.dive-reading { -fx-font-size: 42px; -fx-text-fill: -desk-info-ink; }
+.dive-cockpit { -fx-padding: 18; -fx-spacing: 16; -fx-background-radius: 26; -fx-border-radius: 26; }
+.dive-cockpit .button.choice-tile { -fx-min-height: 62; -fx-background-radius: 19; -fx-border-radius: 19; }
+.dive-cockpit .button.choice-tile .selectable-tile-title { -fx-font-size: 24px; }
+#showReport { -fx-padding: 10 18; }
+.mode-light .workspace-frame, .mode-light .header, .mode-light .workspace-footer {
+  -fx-background-color: -desk-info-wash;
+}
+.dive-reading {
+  -fx-background-color: -desk-info-border, -desk-surface;
+  -fx-background-insets: 0, 3;
+  -fx-background-radius: 80;
+  -fx-padding: 7 11 8;
+}

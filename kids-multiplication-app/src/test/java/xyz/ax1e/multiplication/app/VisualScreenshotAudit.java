@@ -14,6 +14,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
@@ -107,14 +108,21 @@ class VisualScreenshotAudit {
     pause(450);
     capture(stageHolder[0], outDir, "01_start_light_top.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> {
+      var shell = appHolder[0].getShell();
+      if (shell.lookup("#startRound") == null || shell.lookup("#startCustomRound") != null) {
+        throw new AssertionError("Home must offer one direct launch, with settings tucked away");
+      }
+      press(shell, "roundSettings");
+      shell.getPageScroll().setVvalue(1.0);
+    }, error);
     pause(200);
-    capture(stageHolder[0], outDir, "02_start_light_bottom.png", error);
+    capture(stageHolder[0], outDir, "02_round_settings_light.png", error);
 
     // 2. Start screen (Dark - Space Explorer)
     runOnFxAndWait(
         () -> {
-          appHolder[0].getShell().getPageScroll().setVvalue(0.0);
+          press(appHolder[0].getShell(), "backToHome");
           DeskThemeManager.setColorMode(ColorMode.DARK);
         },
         error);
@@ -151,6 +159,7 @@ class VisualScreenshotAudit {
     // Step through quiz to capture BOTH Multiple Choice (before & after wrong answer) AND Text Input + KeyPad!
     boolean capturedMc = false;
     boolean capturedInput = false;
+    boolean capturedSuccess = false;
     for (int step = 0; step < 6; step++) {
       SelectableTile[] firstWrongTile = new SelectableTile[1];
       AnswerInputField[] inputField = new AnswerInputField[1];
@@ -175,8 +184,9 @@ class VisualScreenshotAudit {
             () -> {
               var root = appHolder[0].getShell().getContentContainer();
               var tiles = findAll(root, SelectableTile.class);
-              // Pick a tile and fire it
-              tiles.getFirst().fire();
+              int answer = extractExpectedAnswer(root);
+              tiles.stream().filter(t -> !Integer.toString(answer).equals(t.getTitle()))
+                  .findFirst().orElseThrow().fire();
             },
             error);
         pause(400);
@@ -221,6 +231,17 @@ class VisualScreenshotAudit {
             },
             error);
         pause(120);
+        if (!capturedSuccess) {
+          runOnFxAndWait(() -> {
+            var banner = appHolder[0].getShell().lookup(".feedback-banner");
+            if (banner == null || !banner.isVisible()
+                || !banner.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("correct"))) {
+              throw new AssertionError("A correct answer should be visibly acknowledged");
+            }
+          }, error);
+          capture(stageHolder[0], outDir, "08b_correct_feedback_light.png", error);
+          capturedSuccess = true;
+        }
         advanceNextQuestion(appHolder[0], error);
         pause(120);
       }
@@ -230,7 +251,10 @@ class VisualScreenshotAudit {
     pause(550); // allow ring & chart timeline animations to finish!
     capture(stageHolder[0], outDir, "09_results_top_light.png", error);
 
-    runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
+    runOnFxAndWait(() -> {
+      press(appHolder[0].getShell(), "showReport");
+      appHolder[0].getShell().getPageScroll().setVvalue(1.0);
+    }, error);
     pause(250);
     capture(stageHolder[0], outDir, "10_results_table_light.png", error);
 
@@ -287,6 +311,7 @@ class VisualScreenshotAudit {
     // Fix 1: SegmentedControl indicator wall-squash (must NEVER escape bounds on overshoot)
     runOnFxAndWait(
         () -> {
+          press(appHolder[0].getShell(), "roundSettings");
           appHolder[0].getShell().getPageScroll().setVvalue(1.0);
           var segs = findAll(appHolder[0].getShell().getContentContainer(), SegmentedControl.class);
           var seg = segs.getLast();
@@ -468,7 +493,7 @@ class VisualScreenshotAudit {
             idx++;
           }
           appHolder[0].startQuiz(quiz20);
-          appHolder[0].showResultsScreen();
+          press(appHolder[0].getShell(), "showReport");
         },
         error);
     pause(550);
@@ -709,6 +734,83 @@ class VisualScreenshotAudit {
     assertNull(error.get(), () -> "4/6/8 choices audit failed: " + error.get());
   }
 
+  @Test
+  void compactWindowKeepsControlsReachableAndFirstAnswerLocked() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    var error = new AtomicReference<Throwable>();
+    var files = Files.createTempDirectory("kidsmult-compact-");
+    Stage[] stages = new Stage[1];
+    try {
+      runOnFxAndWait(() -> {
+        var stage = new Stage();
+        stages[0] = stage;
+        var app = new KidsMultiplicationApp(new PlayerProfile(files.resolve("profile.properties")));
+        app.start(stage);
+        stage.setWidth(540);
+        stage.setHeight(550);
+        var shell = app.getShell();
+        shell.applyCss();
+        shell.layout();
+        var go = (Button) shell.lookup("#startRound");
+        Bounds homeAction = go.localToScene(go.getBoundsInLocal());
+        if (homeAction.getMinX() < 0 || homeAction.getMaxX() > stage.getScene().getWidth()
+            || homeAction.getMinY() < 0 || homeAction.getMaxY() > stage.getScene().getHeight()) {
+          throw new AssertionError("The home action must be on screen at 540 px");
+        }
+        go.fire();
+        if (shell.lookup(".math-expression") == null) throw new AssertionError("Quick start failed");
+        var quiz = MultiplicationQuiz.create(Difficulty.EASY, TrainingMode.CLASSIC, List.of(3), 5, Set.of());
+        app.startQuiz(quiz);
+        boolean usedKeyboardShortcut = false, typed = false;
+        while (!quiz.isFinished()) {
+          shell.applyCss();
+          shell.layout();
+          var q = quiz.currentQuestion();
+          int before = quiz.answeredCount();
+          if (q.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+            var keys = new javafx.scene.input.KeyCode[] {
+                javafx.scene.input.KeyCode.DIGIT1, javafx.scene.input.KeyCode.DIGIT2,
+                javafx.scene.input.KeyCode.DIGIT3, javafx.scene.input.KeyCode.DIGIT4};
+            var key = keys[q.options().indexOf(q.correctAnswer())];
+            dispatch(shell, key);
+            dispatch(shell, key);
+            usedKeyboardShortcut = true;
+          } else {
+            var input = findAll(shell, AnswerInputField.class).getFirst();
+            Bounds box = input.localToScene(input.getBoundsInLocal());
+            if (box.getMinX() < 0 || box.getMaxX() > stage.getScene().getWidth()) {
+              throw new AssertionError("Input extends beyond the narrow window");
+            }
+            input.setText(String.valueOf(q.correctAnswer()));
+            input.getTextField().fireEvent(new javafx.event.ActionEvent());
+            input.getTextField().fireEvent(new javafx.event.ActionEvent());
+            typed = true;
+          }
+          if (quiz.answeredCount() != before + 1 || quiz.correctCount() != quiz.answeredCount()) {
+            throw new AssertionError("Duplicate or misrouted answer");
+          }
+          dispatch(shell, javafx.scene.input.KeyCode.ENTER);
+        }
+        if (!usedKeyboardShortcut || !typed) throw new AssertionError("Both input modes required");
+        press(shell, "showReport");
+        press(shell, "showReport");
+      }, error);
+    } finally {
+      if (stages[0] != null) {
+        var cleanup = new AtomicReference<Throwable>();
+        runOnFxAndWait(stages[0]::close, cleanup);
+      }
+      Files.deleteIfExists(files.resolve("profile.properties"));
+      Files.deleteIfExists(files);
+    }
+    assertNull(error.get(), () -> "Compact keyboard flow: " + error.get());
+  }
+
+  private static void dispatch(Parent root, javafx.scene.input.KeyCode key) {
+    root.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED,
+        "", "", key, false, false, false, false));
+  }
+
   private static void advanceToChoiceCount(
       KidsMultiplicationApp app,
       Difficulty difficulty,
@@ -799,6 +901,14 @@ class VisualScreenshotAudit {
       }
     }
     return 56;
+  }
+
+  private static void press(Parent parent, String id) {
+    var target = parent.lookup("#" + id);
+    if (!(target instanceof ButtonBase button) || !button.isVisible() || button.isDisabled()) {
+      throw new AssertionError("Unavailable control #" + id);
+    }
+    button.fire();
   }
 
   private static void advanceNextQuestion(
