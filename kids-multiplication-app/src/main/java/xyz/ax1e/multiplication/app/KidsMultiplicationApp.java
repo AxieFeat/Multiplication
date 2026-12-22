@@ -65,6 +65,7 @@ public final class KidsMultiplicationApp extends Application {
 
   private Stage stage;
   private WorkspaceShell shell;
+  private AnswerEffects answerEffects;
   private PlayerProfile profile;
 
   public KidsMultiplicationApp() {}
@@ -102,6 +103,9 @@ public final class KidsMultiplicationApp extends Application {
             Icons.ROCKET,
             "Космическая академия счёта · Тренажёр таблицы умножения");
     shell.setMaxContentWidth(920);
+
+    answerEffects = new AnswerEffects(shell.overlayRoot(), profile);
+    primaryStage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, e -> answerEffects.close());
 
     var scene = new Scene(shell, 1080, 800);
     DeskKit.init(scene, KidsTheme.INSTANCE, ColorMode.LIGHT);
@@ -164,6 +168,7 @@ public final class KidsMultiplicationApp extends Application {
             });
 
     shell.getHeaderActions().getChildren().addAll(pythagorasBtn, themeStyleBtn);
+    shell.getHeaderActions().getChildren().add(answerEffects.settingsButton(stage));
     shell.addColorModeToggle();
   }
 
@@ -184,6 +189,7 @@ public final class KidsMultiplicationApp extends Application {
               if (ok) showStartScreen();
             });
     shell.getHeaderActions().getChildren().add(abortButton);
+    shell.getHeaderActions().getChildren().add(answerEffects.settingsButton(stage));
     shell.addColorModeToggle();
   }
 
@@ -230,6 +236,7 @@ public final class KidsMultiplicationApp extends Application {
   // =========================================================================
 
   public void showStartScreen() {
+    answerEffects.clear();
     quiz = null;
     currentAnswered = false;
     activeAdvanceAction = null;
@@ -470,6 +477,7 @@ public final class KidsMultiplicationApp extends Application {
   }
 
   private void showCurrentQuestion() {
+    answerEffects.clear();
     if (quiz == null) return;
     if (quiz.isFinished()) {
       showResultsScreen();
@@ -827,8 +835,9 @@ public final class KidsMultiplicationApp extends Application {
     return container;
   }
 
-  private static void showAnswerFeedback(
+  private void showAnswerFeedback(
       FeedbackBanner banner, Question question, AnswerRecord record) {
+    answerEffects.answered(record.correct());
     if (record.correct()) {
       String detail =
           question.solved()
@@ -865,6 +874,7 @@ public final class KidsMultiplicationApp extends Application {
   // =========================================================================
 
   public void showResultsScreen() {
+    answerEffects.clear();
     currentAnswered = false;
     activeAdvanceAction = null;
     activeShortcutActions.clear();
