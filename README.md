@@ -4,6 +4,12 @@
 
 Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
 
+## Space Mission
+
+Fly from the Moon to Neptune on an illustrated route. Every attempt moves the ship. Round settings and the flight log stay out of the way until needed.
+
+[Home](docs/previews/home.png) · [Quiz](docs/previews/quiz.png)
+
 ---
 
 ## Features

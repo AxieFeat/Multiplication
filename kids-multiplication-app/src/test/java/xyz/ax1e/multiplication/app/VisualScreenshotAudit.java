@@ -9,6 +9,7 @@ import desk.ui.theme.DeskThemeManager;
 import desk.ui.theme.kids.KidsTheme;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -19,6 +20,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.image.PixelReader;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
@@ -39,7 +42,10 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Launches the real JavaFX Stage, walks through every screen & theme state of
@@ -229,6 +235,8 @@ class VisualScreenshotAudit {
     // 4. Results Screen (Light — top & scrolled to DataTable review)
     pause(550); // allow ring & chart timeline animations to finish!
     capture(stageHolder[0], outDir, "09_results_top_light.png", error);
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roundDetails")).fire(), error);
+    pause(250);
 
     runOnFxAndWait(() -> appHolder[0].getShell().getPageScroll().setVvalue(1.0), error);
     pause(250);
@@ -284,6 +292,8 @@ class VisualScreenshotAudit {
     assertNull(error.get());
     pause(400);
 
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roundSetup")).fire(), error);
+    pause(150);
     // Fix 1: SegmentedControl indicator wall-squash (must NEVER escape bounds on overshoot)
     runOnFxAndWait(
         () -> {
@@ -474,6 +484,8 @@ class VisualScreenshotAudit {
     pause(550);
     capture(stageHolder[0], outDir, "fix08_09_results_top_dark.png", error);
 
+    runOnFxAndWait(() -> ((Button) appHolder[0].getShell().lookup("#roundDetails")).fire(), error);
+    pause(350);
     // Verify Fix 11 (4 stat cards height == ring card height) & Fix 12 (subtitle gap >= 13px)
     runOnFxAndWait(
         () -> {
@@ -707,6 +719,108 @@ class VisualScreenshotAudit {
     runOnFxAndWait(() -> stageHolder[0].close(), error);
     Files.deleteIfExists(tempProfile);
     assertNull(error.get(), () -> "4/6/8 choices audit failed: " + error.get());
+  }
+
+  @Test
+  void keyboardRoundUpdatesIllustrationAndReviewDoesNotAwardXpTwice() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    var file = Files.createTempFile("kidsmult-journey-", ".properties");
+    var error = new AtomicReference<Throwable>();
+    var stageRef = new Stage[1];
+    var appRef = new KidsMultiplicationApp[1];
+    try {
+      runOnFxAndWait(() -> {
+        var profile = new PlayerProfile(file);
+        profile.setAnswerSoundsEnabled(false);
+        var app = new KidsMultiplicationApp(profile);
+        var stage = new Stage();
+        stageRef[0] = stage;
+        appRef[0] = app;
+        app.start(stage);
+        stage.setWidth(720);
+        stage.setHeight(620);
+        // Settings and detailed tables are secondary destinations, not dashboard clutter.
+        assertNotNull(app.getShell().lookup("#launchRound"));
+        assertTrue(findAll(app.getShell().getContentContainer(), ChipGroup.class).isEmpty());
+      }, error);
+      pause(100);
+      runOnFxAndWait(() -> {
+        var shell = appRef[0].getShell();
+        var launch = shell.lookup("#launchRound");
+        double bottom = launch.localToScene(launch.getBoundsInLocal()).getMaxY();
+        var scroll = shell.getPageScroll();
+        double edge = scroll.localToScene(scroll.getBoundsInLocal()).getMaxY();
+        assertTrue(bottom <= edge, "the main action must fit on a 720×620 window");
+      }, error);
+      String dir = System.getProperty("screenshotsDir");
+      Path out = dir == null || dir.isBlank() ? null : Files.createDirectories(Path.of(dir));
+      capture(stageRef[0], out, "narrow_home_720.png", error);
+      runOnFxAndWait(() -> {
+        var stage = stageRef[0];
+        var app = appRef[0];
+        var quiz = MultiplicationQuiz.create(Difficulty.EASY, TrainingMode.CLASSIC, List.of(2), 2, Set.of());
+        app.startQuiz(quiz);
+        for (int step = 0; step < 2; step++) {
+          var question = quiz.currentQuestion();
+          var root = app.getShell().getContentContainer();
+          var art = findAll(root, MissionAtlas.class).getFirst();
+          String before = art.getAccessibleText();
+          boolean correct = step == 0;
+          Runnable submit;
+          if (question.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+            var values = question.options();
+            int idx = correct ? values.indexOf(question.correctAnswer())
+                : values.indexOf(values.stream().filter(n -> n != question.correctAnswer()).findFirst().orElseThrow());
+            submit = () -> press(stage, KeyCode.valueOf("DIGIT" + (idx + 1)));
+          } else {
+            var field = findAll(root, AnswerInputField.class).getFirst();
+            field.setText(Integer.toString(correct ? question.correctAnswer() : question.correctAnswer() + 1));
+            submit = () -> field.getTextField().fireEvent(new javafx.event.ActionEvent());
+          }
+          submit.run();
+          submit.run();
+          assertEquals(step + 1, quiz.answeredCount(), "an accepted question is locked");
+          assertTrue(!art.getAccessibleText().equals(before), "progress also changes without color");
+          press(stage, KeyCode.ENTER);
+        }
+        assertEquals(1, quiz.wrongCount());
+        assertTrue(app.getProfile().totalXp() > 0);
+        int xp = app.getProfile().totalXp();
+        var shell = app.getShell();
+        assertNotNull(shell.lookup("#practiceMistakes"));
+        assertTrue(findAll(shell.getContentContainer(), TableView.class).isEmpty());
+        ((Button) shell.lookup("#roundDetails")).fire();
+        assertNotNull(shell.getContentContainer().lookup(".table-view"));
+        ((Button) shell.lookup("#resultOverview")).fire();
+        app.showResultsScreen();
+        assertEquals(xp, app.getProfile().totalXp(), "opening the summary again is read-only");
+        ((Button) shell.lookup("#returnHome")).fire();
+        assertNotNull(shell.lookup("#roundSetup"));
+      }, error);
+      runOnFxAndWait(() -> {
+        var stage = stageRef[0];
+        stage.setWidth(1080);
+        stage.setHeight(800);
+        var middle = MultiplicationQuiz.create(Difficulty.EASY, TrainingMode.CLASSIC, List.of(3, 5), 10, Set.of());
+        // Seven of ten easy questions are choices. At least one therefore occurs after question five.
+        while (middle.answeredCount() < 5
+            || middle.currentQuestion().type() != MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+          middle.submitAnswer(middle.currentQuestion().correctAnswer(), 1300);
+        }
+        appRef[0].startQuiz(middle);
+      }, error);
+      pause(320);
+      capture(stageRef[0], out, "journey_halfway_light.png", error);
+      assertNull(error.get(), () -> "Keyboard journey failed: " + error.get());
+    } finally {
+      runOnFxAndWait(() -> { if (stageRef[0] != null) stageRef[0].close(); }, new AtomicReference<>());
+      Files.deleteIfExists(file);
+    }
+  }
+
+  private static void press(Stage stage, KeyCode code) {
+    Event.fireEvent(stage.getScene(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+        false, false, false, false));
   }
 
   private static void advanceToChoiceCount(

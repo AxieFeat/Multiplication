@@ -1,0 +1,32 @@
+.space-board {
+    -fx-padding: 24;
+    -fx-spacing: 15;
+    -fx-background-color: -desk-surface;
+    -fx-border-color: -desk-accent-border;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 23;
+    -fx-background-radius: 23;
+}
+.space-title {
+    -fx-text-fill: -desk-ink;
+    -fx-font-size: 37px;
+    -fx-font-weight: bold;
+}
+.space-kicker {
+    -fx-text-fill: -desk-accent;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.space-note {
+    -fx-text-fill: -desk-ink-secondary;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.math-prompt-card .button.selectable-tile.choice-tile .selectable-tile-title {
+    -fx-font-size: 25px;
+}
+.space-board .muted, .math-prompt-card .muted {
+    -fx-text-fill: -desk-quiet;
+    -fx-font-size: 15px;
+}
