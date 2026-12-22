@@ -4,6 +4,12 @@
 
 Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
 
+## Robot Workshop
+
+Build Beep, a five-part robot, on an illustrated workbench. Every attempt counts toward assembly; keep the finished model’s passport and open the detailed build report when needed.
+
+[Home](docs/previews/home.png) · [Quiz](docs/previews/quiz.png)
+
 ---
 
 ## Features

@@ -6,8 +6,7 @@ import desk.ui.chart.HeatmapGrid;
 import desk.ui.control.ChipGroup;
 import desk.ui.control.SegmentedControl;
 import desk.ui.control.SelectableTile;
-import desk.ui.control.display.Avatar;
-import desk.ui.control.display.EmptyState;
+import desk.ui.control.display.AccordionPane;
 import desk.ui.control.display.StatusChip;
 import desk.ui.control.feedback.Callout;
 import desk.ui.control.feedback.FeedbackBanner;
@@ -83,6 +82,7 @@ public final class KidsMultiplicationApp extends Application {
 
   // Active quiz state
   private MultiplicationQuiz quiz;
+  private List<Achievement> resultBadges;
   private SegmentedProgressBar progressBar;
   private boolean currentAnswered;
   private long questionStartedNanos;
@@ -100,8 +100,8 @@ public final class KidsMultiplicationApp extends Application {
     shell =
         WorkspaceShell.minimal(
             "Таблица умножения",
-            Icons.ROCKET,
-            "Космическая академия счёта · Тренажёр таблицы умножения");
+            Icons.GEAR,
+            "Мастерская Бипа");
     shell.setMaxContentWidth(920);
 
     answerEffects = new AnswerEffects(shell.overlayRoot(), profile);
@@ -109,9 +109,11 @@ public final class KidsMultiplicationApp extends Application {
 
     var scene = new Scene(shell, 1080, 800);
     DeskKit.init(scene, KidsTheme.INSTANCE, ColorMode.LIGHT);
+    scene.getStylesheets().add(Objects.requireNonNull(
+        KidsMultiplicationApp.class.getResource("workshop.css")).toExternalForm());
     scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleGlobalKeys);
 
-    primaryStage.setTitle("Таблица умножения — Игровой тренажёр");
+    primaryStage.setTitle("Мастерская Бипа · Таблица умножения");
     try (var iconStream = KidsMultiplicationApp.class.getResourceAsStream("icon.png")) {
       if (iconStream != null) {
         primaryStage.getIcons().add(new javafx.scene.image.Image(iconStream));
@@ -146,12 +148,8 @@ public final class KidsMultiplicationApp extends Application {
   private void configureIdleHeader() {
     shell.getHeaderActions().getChildren().clear();
 
-    var pythagorasBtn =
-        Ui.buttonWithIcon(
-            "Таблица Пифагора",
-            Icons.GRID,
-            this::openPythagorasAndBadgesDrawer);
-    pythagorasBtn.getStyleClass().add("subtle-button");
+    var pythagorasBtn = Ui.iconButton(
+        "Таблица Пифагора и награды", "openCollection", Icons.GRID, this::openPythagorasAndBadgesDrawer);
 
     var themeStyleBtn =
         Ui.iconButton(
@@ -176,15 +174,15 @@ public final class KidsMultiplicationApp extends Application {
     shell.getHeaderActions().getChildren().clear();
     var abortButton =
         Ui.buttonWithIcon(
-            "Выйти в меню",
+            "В мастерскую",
             Icons.CLOSE,
             () -> {
               boolean ok =
                   ModalDialog.confirm(
                       stage,
-                      "Прервать миссию?",
-                      "Текущий раунд ещё не закончен. Если выйти сейчас, очки за этот раунд не сохранятся.",
-                      "Выйти в меню",
+                      "Отложить сборку?",
+                      "Этот раунд ещё не закончен. Если выйти, его очки не сохранятся.",
+                      "В мастерскую",
                       true);
               if (ok) showStartScreen();
             });
@@ -241,229 +239,117 @@ public final class KidsMultiplicationApp extends Application {
     currentAnswered = false;
     activeAdvanceAction = null;
     activeShortcutActions.clear();
-
-    shell.setLocation("Командный центр");
+    shell.setLocation("Мастерская Бипа");
     configureIdleHeader();
 
-    Runnable launchMission =
-        () ->
-            startQuiz(
-                MultiplicationQuiz.create(
-                    selectedDifficulty,
-                    selectedMode,
-                    selectedFactors,
-                    selectedCount,
-                    profile.weakCanonicalPairs()));
-
-    // 1. Hero Student Progress Banner Card (with quick-start CTA right at the top!)
-    var heroCard = buildHeroProfileCard(launchMission);
-
-    // 2. Mission Mode Selection (Classic, Blitz, Boss)
-    Map<TrainingMode, SelectableTile> modeTiles = new LinkedHashMap<>();
-    String[] modeIcons = {Icons.BOOK, Icons.FLAME, Icons.TROPHY};
-    var summaryHint = Ui.muted("");
-
-    Runnable[] refreshUi = new Runnable[1];
-
-    int mIdx = 0;
-    for (var mode : TrainingMode.values()) {
-      var tile =
-          new SelectableTile(mode.title, mode.description, null, modeIcons[mIdx++]);
-      tile.setOnChoose(
-          () -> {
-            selectedMode = mode;
-            refreshUi[0].run();
-          });
-      modeTiles.put(mode, tile);
-    }
-    var modeGrid =
-        new ResponsiveGrid(240, 3, 12, 12, modeTiles.values().toArray(Node[]::new));
-
-    var modeSection =
-        Ui.card(
-            Ui.sectionHeading(
-                "1. Выбери режим игры",
-                new StatusChip("Без возврата назад", StatusChip.Tone.INFO)),
-            modeGrid);
-
-    // 3. Difficulty & Custom Factor Chips
-    Map<Difficulty, SelectableTile> difficultyTiles = new LinkedHashMap<>();
-    var factorChipsWrapper = new VBox(8);
-
-    Runnable rebuildFactorChips =
-        () -> {
-          var chips = new ChipGroup<Integer>(true);
-          for (int f = selectedDifficulty.minFactor; f <= selectedDifficulty.maxFactor; f++) {
-            chips.addChip(f, "×" + f, selectedFactors.contains(f));
-          }
-          chips.setOnSelectionChange(
-              set -> {
-                selectedFactors = new LinkedHashSet<>(set);
-                refreshUi[0].run();
-              });
-          factorChipsWrapper
-              .getChildren()
-              .setAll(
-                  Ui.label(
-                      "Настрой конкретные таблицы (можно выбрать одну или несколько):",
-                      "muted"),
-                  chips);
-        };
-
-    for (var diff : Difficulty.values()) {
-      var tile =
-          new SelectableTile(
-              diff.title + " · " + diff.rangeLabel,
-              diff.description,
-              null);
-      tile.setOnChoose(
-          () -> {
-            selectedDifficulty = diff;
-            selectedFactors = new LinkedHashSet<>(diff.defaultFactors());
-            rebuildFactorChips.run();
-            refreshUi[0].run();
-          });
-      difficultyTiles.put(diff, tile);
-    }
-    var difficultyGrid =
-        new ResponsiveGrid(240, 3, 12, 12, difficultyTiles.values().toArray(Node[]::new));
-
-    var difficultySection =
-        Ui.card(
-            Ui.sectionHeading("2. Сложность и множители"),
-            difficultyGrid,
-            Ui.divider(),
-            factorChipsWrapper);
-
-    // 4. Question Count + Launch Bar
-    var countControl = new SegmentedControl<Integer>().setEqualWidths(true);
-    for (int count : new int[] {5, 10, 15, 20}) {
-      countControl.addOption(count, count + " " + pluralQuestions(count));
-    }
-    countControl.setValue(selectedCount);
-    countControl.setOnChange(
-        count -> {
-          selectedCount = count;
-          refreshUi[0].run();
-        });
-
-    var keypadToggle =
-        new ToggleSwitch("Показывать экранные кнопки с цифрами при ручном вводе", showOnScreenKeyPad);
-    keypadToggle
-        .selectedProperty()
-        .addListener((o, a, val) -> showOnScreenKeyPad = val);
-
-    var startButton =
-        Ui.primaryButton(
-            "Начать приключение!",
-            Icons.PLAY,
-            launchMission);
-    startButton.setMinHeight(48);
-    startButton.setMinWidth(230);
-
-    var launchRow = new HBox(16, keypadToggle, Ui.spacer(), startButton);
-    launchRow.setAlignment(Pos.CENTER_LEFT);
-
-    var countSection =
-        Ui.card(
-            Ui.sectionHeading("3. Количество примеров"),
-            countControl,
-            summaryHint,
-            Ui.divider(),
-            launchRow);
-
-    refreshUi[0] =
-        () -> {
-          modeTiles.forEach(
-              (m, t) ->
-                  t.setState(
-                      m == selectedMode
-                          ? SelectableTile.State.SELECTED
-                          : SelectableTile.State.NORMAL));
-          difficultyTiles.forEach(
-              (d, t) ->
-                  t.setState(
-                      d == selectedDifficulty
-                          ? SelectableTile.State.SELECTED
-                          : SelectableTile.State.NORMAL));
-          String factorsText =
-              selectedFactors.size()
-                      == (selectedDifficulty.maxFactor - selectedDifficulty.minFactor + 1)
-                  ? selectedDifficulty.rangeLabel
-                  : "множители "
-                      + String.join(
-                          ", ",
-                          selectedFactors.stream().sorted().map(f -> "×" + f).toList());
-          summaryHint.setText(
-              "Режим «"
-                  + selectedMode.title
-                  + "» · "
-                  + selectedCount
-                  + " "
-                  + pluralQuestions(selectedCount)
-                  + " ("
-                  + factorsText
-                  + ") · Выбор: "
-                  + selectedDifficulty.choicesSummary()
-                  + ".");
-        };
-
-    rebuildFactorChips.run();
-    refreshUi[0].run();
-
-    shell.setPage(heroCard, modeSection, difficultySection, countSection);
+    var start = launchButton("Начать сборку");
+    start.setDisable(selectedFactors.isEmpty());
+    var setup = Ui.buttonWithIcon("Настройка сборки", Icons.SLIDERS, this::showSetupScreen);
+    setup.setId("roundSetup");
+    setup.setMinHeight(44);
+    var sketch = new RobotBlueprint(5, 5, false);
+    var label = Ui.label("БИП–01  /  ВИД СПЕРЕДИ", "workshop-kicker");
+    var figure = Ui.column(8, sketch, label);
+    figure.setAlignment(Pos.CENTER);
+    var actions = new FlowPane(10, 8, start, setup);
+    var intro = Ui.column(10, Ui.label("НАБОР ДЛЯ СБОРКИ   •   01", "workshop-kicker"),
+        title("Собери Бипа!"),
+        Ui.muted("У Бипа пять деталей. Решай примеры, и на верстаке появится настоящий робот."),
+        Ui.label(roundSummary(), "workshop-note"), actions);
+    intro.setAlignment(Pos.CENTER_LEFT);
+    var bench = Ui.card(new ResponsiveColumns(figure, intro, 41, 540, 20));
+    bench.getStyleClass().add("workshop-board");
+    var collection = Ui.buttonWithIcon("Моя коллекция", Icons.GRID, this::openPythagorasAndBadgesDrawer);
+    collection.setMinHeight(42);
+    var rank = Ui.column(3, Ui.sectionTitle("Книжка мастера"),
+        Ui.muted(profile.rank().title + "  ·  " + profile.totalXp() + " XP"));
+    shell.setPage(bench, Ui.card(Ui.row(12, rank, Ui.spacer(), collection)));
   }
 
-  private Node buildHeroProfileCard(Runnable onQuickStart) {
-    var rank = profile.rank();
-    var nextRank = rank.next();
-    var avatar = Avatar.ofIcon(Icons.ROCKET, 52, true);
+  private Button launchButton(String caption) {
+    var button = Ui.primaryButton(caption, Icons.PLAY, this::launchRound);
+    button.setId("launchRound");
+    button.setMinHeight(48);
+    return button;
+  }
 
-    var titleRow =
-        new HBox(
-            10,
-            Ui.sectionTitle("Уровень " + rank.level + " · " + rank.title),
-            new StatusChip(profile.totalXp() + " XP", StatusChip.Tone.INFO, Icons.STAR));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
+  private void launchRound() {
+    if (selectedFactors.isEmpty()) return;
+    startQuiz(MultiplicationQuiz.create(selectedDifficulty, selectedMode, selectedFactors,
+        selectedCount, profile.weakCanonicalPairs()));
+  }
 
-    var xpBar = new ProgressBar(profile.progressToNextRank());
-    xpBar.setMaxWidth(Double.MAX_VALUE);
-    xpBar.setPrefHeight(10);
+  private String roundSummary() {
+    if (selectedFactors.isEmpty()) return "Выбери числа в разделе «Настройка сборки».";
+    return selectedMode.title + "  ·  " + selectedCount + " " + pluralQuestions(selectedCount)
+        + "  ·  " + selectedDifficulty.title;
+  }
 
-    String rankHint =
-        nextRank == null
-            ? "Максимальный ранг достигнут! Ты настоящая Легенда умножения!"
-            : "До звания «" + nextRank.title + "» осталось " + profile.xpToNextRank() + " XP";
+  private void showSetupScreen() {
+    answerEffects.clear();
+    shell.setLocation("Настройка сборки");
+    var back = Ui.buttonWithIcon("К верстаку", Icons.ARROW_LEFT, this::showStartScreen);
+    var launch = launchButton("Начать сборку");
+    var summary = Ui.muted("");
+    Runnable refresh = () -> {
+      launch.setDisable(selectedFactors.isEmpty());
+      summary.setText(selectedFactors.isEmpty() ? "Выбери хотя бы одно число." : roundSummary());
+    };
 
-    var progressCol = new VBox(6, titleRow, xpBar, Ui.muted(rankHint));
-    HBox.setHgrow(progressCol, Priority.ALWAYS);
+    var mode = new SegmentedControl<TrainingMode>().setEqualWidths(true);
+    for (var item : TrainingMode.values()) mode.addOption(item, item.title);
+    mode.setValue(selectedMode);
+    var hint = Ui.muted(selectedMode.description);
+    mode.setOnChange(item -> {
+      selectedMode = item;
+      hint.setText(item.description);
+      refresh.run();
+    });
 
-    var quickStartBtn = Ui.primaryButton("Быстрый старт", Icons.PLAY, onQuickStart);
-    quickStartBtn.setMinHeight(44);
+    var factors = new VBox(4);
+    Runnable rebuildFactors = () -> {
+      var chips = new ChipGroup<Integer>(true);
+      for (int n = selectedDifficulty.minFactor; n <= selectedDifficulty.maxFactor; n++) {
+        chips.addChip(n, "×" + n, selectedFactors.contains(n));
+      }
+      chips.setOnSelectionChange(chosen -> {
+        selectedFactors = new LinkedHashSet<>(chosen);
+        refresh.run();
+      });
+      factors.getChildren().setAll(chips);
+    };
+    var level = new SegmentedControl<Difficulty>().setEqualWidths(true);
+    for (var item : Difficulty.values()) level.addOption(item, item.title);
+    level.setValue(selectedDifficulty);
+    level.setOnChange(item -> {
+      selectedDifficulty = item;
+      selectedFactors = new LinkedHashSet<>(item.defaultFactors());
+      rebuildFactors.run();
+      refresh.run();
+    });
+    var count = new SegmentedControl<Integer>().setEqualWidths(true);
+    for (int n : new int[]{5, 10, 15, 20}) count.addOption(n, Integer.toString(n));
+    count.setValue(selectedCount);
+    count.setOnChange(n -> {
+      selectedCount = n;
+      refresh.run();
+    });
+    var keys = new ToggleSwitch("Кнопки с цифрами на экране", showOnScreenKeyPad);
+    keys.selectedProperty().addListener((o, old, on) -> showOnScreenKeyPad = on);
+    rebuildFactors.run();
+    refresh.run();
+    var actions = new FlowPane(10, 8, launch, back);
+    shell.setPage(Ui.pageHeading("Настройка сборки", "Можно изменить только то, что хочется."),
+        Ui.card(Ui.sectionTitle("Как играть?"), mode, hint),
+        Ui.card(Ui.sectionTitle("Сложность"), level, Ui.label("Числа для тренировки", "strong"), factors),
+        Ui.card(Ui.sectionTitle("Сколько примеров?"), count, keys, summary, actions));
+  }
 
-    var chipsCol =
-        new FlowPane(
-            8,
-            8,
-            new StatusChip(
-                "Рекорд серии: " + profile.bestStreak(), StatusChip.Tone.WARNING, Icons.FLAME),
-            new StatusChip(
-                "Освоено: " + profile.masteredCellsCount() + " / 81",
-                StatusChip.Tone.SUCCESS,
-                Icons.CHECK),
-            new StatusChip(
-                "Награды: "
-                    + profile.unlockedAchievements().size()
-                    + " / "
-                    + Achievement.values().length,
-                StatusChip.Tone.NEUTRAL,
-                Icons.TROPHY));
-    chipsCol.setAlignment(Pos.CENTER_LEFT);
-
-    var topRow = new HBox(16, avatar, progressCol, quickStartBtn);
-    topRow.setAlignment(Pos.CENTER_LEFT);
-
-    return Ui.card(topRow, chipsCol);
+  private static Label title(String text) {
+    var label = Ui.label(text, "workshop-title");
+    label.setWrapText(true);
+    label.setMinHeight(Region.USE_PREF_SIZE);
+    return label;
   }
 
   // =========================================================================
@@ -472,6 +358,7 @@ public final class KidsMultiplicationApp extends Application {
 
   public void startQuiz(MultiplicationQuiz newQuiz) {
     this.quiz = newQuiz;
+    resultBadges = null;
     this.progressBar = new SegmentedProgressBar(newQuiz.totalQuestions());
     showCurrentQuestion();
   }
@@ -492,12 +379,12 @@ public final class KidsMultiplicationApp extends Application {
     Question question = quiz.currentQuestion();
     int currentIndex = quiz.answeredCount();
 
-    shell.setLocation(quiz.mode().title + " · " + quiz.difficulty().title);
+    shell.setLocation("Мастерская Бипа");
     configureQuizHeader();
     updateProgressBar(currentIndex);
 
     var pageNodes = new ArrayList<Node>();
-    pageNodes.add(progressBar);
+    // The accessible chart names the current stage; color is not the only progress cue.
 
     // Optional Boss Health Bar in BOSS mode!
     ProgressBar bossHpBar = null;
@@ -511,48 +398,19 @@ public final class KidsMultiplicationApp extends Application {
               "HP Босса: " + quiz.bossCurrentHp() + " / " + quiz.bossMaxHp(),
               "strong",
               "danger-text");
-      var bossHeader =
-          new HBox(
-              10,
-              new StatusChip("Босс Таблицы", StatusChip.Tone.DANGER, Icons.FLAME),
-              Ui.label("Решай коварные примеры, чтобы сокрушить Босса!", "muted"),
-              Ui.spacer(),
-              bossHpLabel);
-      bossHeader.setAlignment(Pos.CENTER_LEFT);
+      var bossHeader = Ui.row(8, Ui.label("Испытание босса", "strong"), Ui.spacer(), bossHpLabel);
       pageNodes.add(Ui.card(bossHeader, bossHpBar));
     }
 
-    // Question card header row: Type chip + Live Streak + XP + Shortcut hint
-    String typeTitle =
-        question.type() == QuestionType.MULTIPLE_CHOICE
-            ? "Выбери из " + question.options().size() + " карточек"
-            : "Введи ответ";
-    var typeChip =
-        new StatusChip(
-            typeTitle,
-            question.type() == QuestionType.MULTIPLE_CHOICE
-                ? StatusChip.Tone.INFO
-                : StatusChip.Tone.NEUTRAL);
-
-    var metaRow = new HBox(8, typeChip);
-    metaRow.setAlignment(Pos.CENTER_LEFT);
-    if (quiz.currentStreak() >= 2) {
-      metaRow
-          .getChildren()
-          .add(
-              new StatusChip(
-                  "Серия ×" + quiz.currentStreak(), StatusChip.Tone.WARNING, Icons.FLAME));
-    }
-    if (quiz.mode() == TrainingMode.BLITZ) {
-      metaRow
-          .getChildren()
-          .add(new StatusChip("Быстрее 3.5 сек = Бонус!", StatusChip.Tone.SUCCESS, Icons.ROCKET));
-    }
-    String shortcutText =
-        question.type() == QuestionType.MULTIPLE_CHOICE
-            ? "Клавиши 1–" + question.options().size()
-            : "Enter — проверить";
-    metaRow.getChildren().addAll(Ui.spacer(), Ui.label(shortcutText, "muted"));
+    var instruction = Ui.sectionTitle(question.type() == QuestionType.MULTIPLE_CHOICE
+        ? "Выбери ответ" : "Введи ответ");
+    var shortcut = Ui.muted(question.type() == QuestionType.MULTIPLE_CHOICE
+        ? "Клавиши 1–" + question.options().size() : "Проверка: Enter");
+    var metaRow = Ui.row(8, instruction, Ui.spacer(), shortcut);
+    String counter = "Пример " + (currentIndex + 1) + " из " + quiz.totalQuestions();
+    var streak = Ui.muted(streakSummary());
+    var journey = new RobotBlueprint(currentIndex, quiz.totalQuestions(), true);
+    var parts = Ui.label(journey.partsLabel(), "workshop-note");
 
     // Giant centered math expression
     var expressionLabel = Ui.label(question.prompt(), "math-expression");
@@ -572,6 +430,7 @@ public final class KidsMultiplicationApp extends Application {
     nextButton.setGraphic(Icons.of(Icons.ARROW_RIGHT));
     nextButton.setContentDisplay(ContentDisplay.RIGHT);
     nextButton.setGraphicTextGap(8);
+    nextButton.setId("nextQuestion");
     nextButton.setMinHeight(46);
     nextButton.setMinWidth(210);
     nextButton.setDisable(true);
@@ -593,6 +452,9 @@ public final class KidsMultiplicationApp extends Application {
                     ? "Босс повержен! Победа!"
                     : "HP Босса: " + quiz.bossCurrentHp() + " / " + quiz.bossMaxHp());
           }
+          journey.setAssembly(quiz.answeredCount(), quiz.totalQuestions());
+          parts.setText(journey.partsLabel());
+          streak.setText(streakSummary());
           nextButton.setDisable(false);
           nextButton.setVisible(true);
           nextButton.setManaged(true);
@@ -604,7 +466,13 @@ public final class KidsMultiplicationApp extends Application {
           Platform.runLater(nextButton::requestFocus);
         };
 
-    var questionCard = Ui.card(metaRow, expressionLabel);
+    var counterLabel = Ui.label(counter, "workshop-kicker");
+    var formula = Ui.column(4, counterLabel, expressionLabel, parts);
+    formula.setAlignment(Pos.CENTER);
+    var workbench = Ui.card(new ResponsiveColumns(journey, formula, 30, 390, 14));
+    workbench.getStyleClass().add("workshop-board");
+    pageNodes.add(workbench);
+    var questionCard = Ui.card(metaRow);
     questionCard.getStyleClass().add("math-prompt-card");
     questionCard.setSpacing(16);
 
@@ -617,7 +485,13 @@ public final class KidsMultiplicationApp extends Application {
     }
 
     pageNodes.add(questionCard);
+    pageNodes.add(new AccordionPane(true).addSection("Журнал деталей", Ui.column(5, progressBar, streak), false));
     shell.setPage(pageNodes.toArray(Node[]::new));
+  }
+
+  private String streakSummary() {
+    return "Серия верных ответов: " + quiz.currentStreak()
+        + (quiz.mode() == TrainingMode.BLITZ ? " · Бонус за ответ быстрее 3,5 секунды" : "");
   }
 
   private Node buildMultipleChoiceGrid(
@@ -657,6 +531,7 @@ public final class KidsMultiplicationApp extends Application {
             showAnswerFeedback(feedbackBanner, question, record);
             onAfterAnswer.run();
           };
+      tile.setAccessibleText("Ответ " + value + ", клавиша " + (i + 1));
       tile.setOnChoose(choose);
       activeShortcutActions.add(choose);
       tiles.put(value, tile);
@@ -874,14 +749,55 @@ public final class KidsMultiplicationApp extends Application {
   // =========================================================================
 
   public void showResultsScreen() {
+    if (quiz == null || !quiz.isFinished()) return;
     answerEffects.clear();
     currentAnswered = false;
     activeAdvanceAction = null;
     activeShortcutActions.clear();
 
-    List<Achievement> newBadges = profile.recordSession(quiz);
+    if (resultBadges == null) resultBadges = profile.recordSession(quiz);
+    renderResultOverview();
+  }
 
-    shell.setLocation("Итоги приключения · " + quiz.difficulty().title);
+  private void renderResultOverview() {
+    answerEffects.clear();
+    configureIdleHeader();
+    shell.setLocation("Готовая модель");
+    long correct = quiz.correctCount();
+    int total = quiz.totalQuestions();
+    var repeat = Ui.primaryButton("Собрать ещё раз", Icons.PLAY, this::launchRound);
+    repeat.setMinHeight(46);
+    repeat.setId("repeatRound");
+    var menu = Ui.buttonWithIcon("К верстаку", Icons.HOME, this::showStartScreen);
+    menu.setId("returnHome");
+    var review = Ui.buttonWithIcon("Протокол сборки", Icons.LIST, this::renderResultDetails);
+    review.setId("roundDetails");
+    var actions = new FlowPane(9, 8);
+    var missed = quiz.mistakes();
+    if (!missed.isEmpty()) {
+      var practice = Ui.primaryButton("Повторить трудные (" + missed.size() + ")", Icons.REFRESH,
+          () -> startQuiz(MultiplicationQuiz.fromMistakes(quiz.difficulty(), quiz.mode(), missed)));
+      practice.setId("practiceMistakes");
+      repeat.getStyleClass().remove("primary");
+      actions.getChildren().add(practice);
+    }
+    actions.getChildren().addAll(repeat, menu);
+    String summary = "Верно: " + correct + " из " + total + "  ·  +" + quiz.totalXpEarned() + " XP";
+    String badgeLine = resultBadges.isEmpty() ? "Звание: " + profile.rank().title
+        : "Новая награда: " + String.join(", ", resultBadges.stream().map(b -> b.title).toList());
+    var model = new RobotBlueprint(total, total, false);
+    var report = Ui.column(9, Ui.label("ПАСПОРТ МОДЕЛИ   •   БИП–01", "workshop-kicker"),
+        title("Бип собран!"), Ui.sectionTitle(summary), Ui.muted(badgeLine), actions);
+    report.setAlignment(Pos.CENTER_LEFT);
+    var board = Ui.card(new ResponsiveColumns(model, report, 38, 540, 20));
+    board.getStyleClass().add("workshop-board");
+    shell.setPage(board, Ui.card(Ui.row(8, Ui.muted("Посмотреть каждый пример"), Ui.spacer(), review)));
+  }
+
+  private void renderResultDetails() {
+    var newBadges = resultBadges;
+
+    shell.setLocation("Протокол сборки");
     configureIdleHeader();
 
     long total = quiz.totalQuestions();
@@ -891,56 +807,11 @@ public final class KidsMultiplicationApp extends Application {
     double avgSeconds = quiz.averageSeconds();
     int starsCount = MathCoach.starsForAccuracy(accuracy, wrong == 0);
 
-    String headline =
-        wrong == 0
-            ? "Блестяще! Без ошибок!"
-            : accuracy >= 80
-                ? "Отличная миссия!"
-                : accuracy >= 50
-                    ? "Хорошая тренировка!"
-                    : "Повторим ошибки?";
-    String subtitle =
-        String.format(
-            Locale.forLanguageTag("ru"),
-            "Режим «%s» (%s) · решено %d из %d правильно (%.0f%%) · +%d XP",
-            quiz.mode().title,
-            quiz.difficulty().title,
-            correct,
-            total,
-            accuracy,
-            quiz.totalXpEarned());
-
-    // Header actions
-    var retrySame =
-        Ui.buttonWithIcon(
-            "Ещё раунд",
-            Icons.REFRESH,
-            () ->
-                startQuiz(
-                    MultiplicationQuiz.create(
-                        selectedDifficulty,
-                        selectedMode,
-                        selectedFactors,
-                        selectedCount,
-                        profile.weakCanonicalPairs())));
-    var toMenu = Ui.button("В меню", this::showStartScreen);
-
-    var actions = new ArrayList<Node>();
-    var mistakes = quiz.mistakes();
-    if (!mistakes.isEmpty()) {
-      var retryMistakes =
-          Ui.primaryButton(
-              "Исправить ошибки (" + mistakes.size() + ")",
-              Icons.PLAY,
-              () -> startQuiz(MultiplicationQuiz.fromMistakes(quiz.difficulty(), quiz.mode(), mistakes)));
-      actions.add(retryMistakes);
-    } else {
-      retrySame.getStyleClass().add("primary");
-    }
-    actions.add(retrySame);
-    actions.add(toMenu);
-
-    var heading = Ui.pageHeading(headline, subtitle, actions.toArray(Node[]::new));
+    var back = Ui.buttonWithIcon("К итогу", Icons.ARROW_LEFT, this::renderResultOverview);
+    back.setId("resultOverview");
+    var heading = Ui.pageHeading("Протокол сборки",
+        quiz.mode().title + " · " + quiz.difficulty().title + " · " + total + " " + pluralQuestions((int) total),
+        back);
 
     var pageNodes = new ArrayList<Node>();
     pageNodes.add(heading);
@@ -1004,17 +875,6 @@ public final class KidsMultiplicationApp extends Application {
 
     var metricsRow = new ResponsiveColumns(ring, statGrid, 36, 620, 14);
     pageNodes.add(metricsRow);
-
-    long fastCorrect = quiz.speedBonusCount();
-    long regularCorrect = Math.max(0, correct - fastCorrect);
-    var distribution =
-        Charts.segmentedBarCard(
-            "Разбор скорости и точности",
-            List.of(
-                new Charts.Segment("Молниеносно (<3.5с)", fastCorrect, "segment-blue", "#4f46e5"),
-                new Charts.Segment("Верно", regularCorrect, "segment-green", "#10b981"),
-                new Charts.Segment("Ошибки", wrong, "segment-red", "#f43f5e")));
-    pageNodes.add(distribution);
 
     // Filterable Review Table
     var filterControl = new SegmentedControl<ReviewFilter>();
@@ -1177,9 +1037,18 @@ public final class KidsMultiplicationApp extends Application {
             });
     var closeBtn = Ui.primaryButton("Закрыть", () -> ref[0].close());
 
+    var rankProgress = new ProgressBar(profile.progressToNextRank());
+    rankProgress.setMaxWidth(Double.MAX_VALUE);
+    var rank = profile.rank();
+    var rankCard = Ui.card(
+        Ui.sectionTitle("Уровень " + rank.level + " · " + rank.title), rankProgress,
+        Ui.muted(rank.next() == null ? "Достигнут высший уровень!" :
+            "До следующего звания: " + profile.xpToNextRank() + " XP"),
+        Ui.muted("Лучшая серия: " + profile.bestStreak()));
     var content =
         Ui.column(
             14,
+            rankCard,
             Ui.sectionHeading(
                 "Карта освоения таблицы 2–10",
                 new StatusChip(
