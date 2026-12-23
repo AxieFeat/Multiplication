@@ -11,7 +11,10 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -35,8 +38,7 @@ class AnswerEffectsTest {
     }
   }
 
-  @Test
-  void confettiNeverTakesInputAndDisappearsOnCompletionOrDismissal() throws Exception {
+  private static void ensureJavaFx() throws InterruptedException {
     var ready = new CountDownLatch(1);
     try {
       Platform.startup(ready::countDown);
@@ -46,6 +48,44 @@ class AnswerEffectsTest {
       Assumptions.abort("JavaFX display unavailable");
     }
     assertTrue(ready.await(10, TimeUnit.SECONDS));
+  }
+
+  @Test
+  void bothFountainsStayOutsideTheCardWhenResized() throws Exception {
+    ensureJavaFx();
+    onFx(() -> {
+      var card = new Region();
+      card.setId("quizCard");
+      card.setMaxSize(672, 510);
+      var host = new StackPane(card);
+      var burst = new Confetti(host);
+      host.getChildren().add(burst.canvas);
+      var params = new SnapshotParameters();
+      params.setFill(Color.TRANSPARENT);
+      for (int width : new int[] {1080, 720}) {
+        host.resize(width, 620);
+        host.layout();
+        burst.interpolate(.32);
+        var image = burst.canvas.snapshot(params, null);
+        assertEquals(width, image.getWidth());
+        int left = 0, right = 0;
+        var reader = image.getPixelReader();
+        for (int y = 0; y < image.getHeight(); y++) {
+          for (int x = 0; x < width; x++) {
+            if (reader.getArgb(x, y) >>> 24 == 0) continue;
+            if (x < card.getLayoutX()) left++;
+            else if (x >= card.getLayoutX() + card.getWidth()) right++;
+            else fail("Confetti covering the card at " + x + ", " + y);
+          }
+        }
+        assertTrue(left > 0 && right > 0, "Both fountains should be visible");
+      }
+    });
+  }
+
+  @Test
+  void confettiNeverTakesInputAndDisappearsOnCompletionOrDismissal() throws Exception {
+    ensureJavaFx();
     var expired = new CountDownLatch(1);
     var stage = new Stage[1];
     try {

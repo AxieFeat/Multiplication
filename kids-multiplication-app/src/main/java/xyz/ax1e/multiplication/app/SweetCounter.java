@@ -1,44 +1,86 @@
 package xyz.ax1e.multiplication.app;
 
+import desk.ui.theme.ColorMode;
 import desk.ui.theme.DeskThemeManager;
 import desk.ui.theme.ThemePalette;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.Stop;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.util.Duration;
 
-/** Vector shop counter. Each attempted question fills the jar; sweets are never taken away. */
+/** Scalable illustrations. Every attempted order adds one sweet, including on a retry. */
 final class SweetCounter extends Region {
-  private final Canvas canvas = new Canvas();
-  private final InvalidationListener themeChanged = ignored -> paint();
-  private final boolean fullShop;
-  private int packed;
-  private int capacity;
+  private enum Picture { WINDOW, JAR, SWEET }
 
-  SweetCounter(boolean fullShop, double height, int packed, int capacity) {
-    this.fullShop = fullShop;
-    this.capacity = Math.max(1, capacity);
-    this.packed = Math.clamp(packed, 0, this.capacity);
-    setMinSize(0, height);
-    setPrefSize(fullShop ? 475 : 104, height);
-    setMaxHeight(height);
+  private final Picture picture;
+  private final Canvas canvas = new Canvas();
+  private final InvalidationListener recolor = ignored -> paint();
+  private final int capacity;
+  private int count;
+  private double drop = 1;
+
+  static SweetCounter window(int count, int capacity) {
+    var art = new SweetCounter(Picture.WINDOW, count, capacity);
+    art.getStyleClass().add("shop-window");
+    return art;
+  }
+
+  static SweetCounter jar(int count, int capacity) {
+    var art = new SweetCounter(Picture.JAR, count, capacity);
+    art.setId("candyJar");
+    return art;
+  }
+
+  static SweetCounter wrapped(int colour) {
+    var art = new SweetCounter(Picture.SWEET, colour, 1);
+    art.setMinSize(22, 18);
+    art.setMaxSize(22, 18);
+    return art;
+  }
+
+  private SweetCounter(Picture picture, int count, int capacity) {
+    this.picture = picture;
+    this.count = count;
+    this.capacity = capacity;
+    canvas.setManaged(false);
     setMouseTransparent(true);
     getChildren().add(canvas);
-    sceneProperty().addListener((o, old, scene) -> {
-      if (old != null) DeskThemeManager.revisionProperty().removeListener(themeChanged);
-      if (scene != null) {
-        DeskThemeManager.revisionProperty().addListener(themeChanged);
+    sceneProperty().addListener((o, before, after) -> {
+      if (before != null) DeskThemeManager.revisionProperty().removeListener(recolor);
+      if (after != null) {
+        DeskThemeManager.revisionProperty().addListener(recolor);
         paint();
       }
     });
   }
 
-  void fillTo(int count, int total) {
-    capacity = Math.max(1, total);
-    packed = Math.clamp(count, 0, capacity);
-    paint();
+  void fillTo(int answered) {
+    if (count == answered) return;
+    count = answered;
+    if (Boolean.getBoolean("kidsmult.reduceMotion")) {
+      paint();
+      return;
+    }
+    new Transition() {
+      {
+        setCycleDuration(Duration.millis(480));
+        setInterpolator(Interpolator.LINEAR);
+      }
+
+      @Override
+      protected void interpolate(double t) {
+        drop = t;
+        paint();
+      }
+    }.play();
   }
 
   @Override
@@ -49,124 +91,223 @@ final class SweetCounter extends Region {
   }
 
   private void paint() {
-    double w = canvas.getWidth();
-    double h = canvas.getHeight();
+    double w = canvas.getWidth(), h = canvas.getHeight();
     if (w <= 0 || h <= 0) return;
-    GraphicsContext g = canvas.getGraphicsContext2D();
-    ThemePalette p = DeskThemeManager.palette();
-    Color berry = p.danger().interpolate(p.purple(), .38);
-    Color milk = p.surfaceBg();
+    var g = canvas.getGraphicsContext2D();
+    var p = DeskThemeManager.palette();
     g.clearRect(0, 0, w, h);
     g.save();
     g.setLineCap(StrokeLineCap.ROUND);
-    if (!fullShop) {
-      double scale = Math.min(w / 110, h / 128);
-      g.translate((w - 110 * scale) / 2, h - scale * 128);
-      g.scale(scale, scale);
-      jar(g, 4, 1, p, berry, packed, capacity);
-      g.restore();
-      return;
+    switch (picture) {
+      case SWEET -> candy(g, flavour(p, count), w / 2, h / 2, .5, -12);
+      case JAR -> {
+        double s = Math.min(w / 112, h / 128);
+        g.translate(w / 2, (h - s * 128) / 2);
+        g.scale(s, s);
+        jar(g, p);
+      }
+      case WINDOW -> shopWindow(g, p, w, h);
     }
-
-    // Scalloped fabric, evenly spaced across any window width.
-    g.setFill(milk.interpolate(berry, .10));
-    g.fillRoundRect(0, 0, w, h, 18, 18);
-    int stripes = Math.max(5, (int) Math.round(w / 38));
-    double sw = w / stripes;
-    for (int i = 0; i < stripes; i++) {
-      g.setFill(i % 2 == 0 ? berry : milk.interpolate(berry, .28));
-      g.fillRoundRect(i * sw, 0, sw + .4, 25, 16, 16);
-      g.fillRect(i * sw, 0, sw + .4, 13);
-    }
-    g.setFill(milk.interpolate(berry, .26));
-    g.fillRoundRect(0, h - 15, w, 15, 8, 8);
-    g.setFill(berry);
-    g.fillRoundRect(0, h - 15, w, 4, 3, 3);
-
-    double s = Math.min(w / 440, (h - 29) / 143);
-    g.translate((w - 440 * s) / 2, h - 14 - 143 * s);
-    g.scale(s, s);
-    pop(g, 49, 56, 22, berry, p);
-    pop(g, 82, 45, 28, p.purple(), p);
-    g.setFill(p.accent().interpolate(milk, .27));
-    g.fillRoundRect(42, 105, 50, 37, 12, 12);
-    jar(g, 151, 14, p, berry, packed, capacity);
-    sweet(g, 289, 121, p.success(), p);
-    sweet(g, 323, 107, berry, p);
-    sweet(g, 353, 123, p.warning(), p);
-    g.setFill(p.purple().interpolate(milk, .34));
-    g.fillRoundRect(268, 134, 110, 8, 6, 6);
     g.restore();
   }
 
-  private static void jar(GraphicsContext g, double x, double y, ThemePalette p,
-      Color berry, int packed, int capacity) {
+  private static Color berry(ThemePalette p) {
+    return p.danger().deriveColor(-17, 1, 1, 1);
+  }
+
+  private static Color flavour(ThemePalette p, int i) {
+    return switch (i % 4) {
+      case 0 -> p.purple();
+      case 1 -> p.success().deriveColor(10, 1, 1, 1);
+      case 2 -> p.warning().deriveColor(3, 1, 1, 1);
+      default -> p.accent().deriveColor(-40, 1, 1, 1);
+    };
+  }
+
+  private static LinearGradient gloss(Color color) {
+    return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
+        new Stop(0, color.brighter()), new Stop(.56, color), new Stop(1, color.darker()));
+  }
+
+  private void shopWindow(GraphicsContext g, ThemePalette p, double w, double h) {
+    Color pink = berry(p);
+    var paper = p.surfaceBg();
+    double s = Math.min(w / 530, h / 180);
+    g.setFill(paper.interpolate(pink, .085));
+    g.fillRoundRect(0, 0, w, h, 22, 22);
+    // Scallops always meet in the centre of the shop window.
+    int n = (int) Math.round(w / (80 * s)) * 2 + 1;
+    double stripe = w / n;
+    for (int i = 0; i < n; i++) {
+      var tone = i % 2 == 0 ? pink : paper.interpolate(pink, .28);
+      g.setFill(tone.darker());
+      g.fillRoundRect(i * stripe, 3 * s, stripe + .2, 24 * s, 16 * s, 16 * s);
+      g.setFill(tone);
+      g.fillRoundRect(i * stripe, 0, stripe + .2, 24 * s, 16 * s, 16 * s);
+      g.fillRect(i * stripe, 0, stripe + .2, 14 * s);
+    }
+
+    g.setFill(paper.interpolate(pink, .29));
+    g.fillRoundRect(0, h - 13 * s, w, 13 * s, 12, 12);
+    g.setFill(pink);
+    g.fillRect(0, h - 13 * s, w, 4 * s);
+
+    g.translate(w / 2, h - 13 * s);
+    g.scale(s, s);
+    g.setFill(p.ink().deriveColor(0, 1, 1, .10));
+    for (int x : new int[] {-148, 0, 148}) g.fillOval(x - 63, -6, 126, 8);
+    // A pot of lollipops and a plate of wrapped sweets frame the prize.
+    pop(g, pink, -174, -84, 25, -14);
+    pop(g, p.purple(), -132, -98, 31, 9);
+    g.setFill(gloss(flavour(p, 3)));
+    g.fillRoundRect(-178, -40, 60, 39, 14, 14);
+    g.setFill(flavour(p, 3).brighter());
+    g.fillRoundRect(-181, -45, 66, 12, 8, 8);
+    sparkle(g, Color.WHITE, -148, -19, 9);
+
+    g.setFill(p.purple());
+    g.fillRoundRect(114, -8, 68, 8, 8, 8);
+    g.setFill(gloss(p.purple().brighter()));
+    g.fillRoundRect(82, -16, 132, 11, 12, 12);
+    candy(g, flavour(p, 1), 117, -30, 1.35, -7);
+    candy(g, flavour(p, 2), 178, -30, 1.35, 7);
+    candy(g, pink, 148, -56, 1.35, -8);
+    sparkle(g, p.warning(), -226, -57, 8);
+    sparkle(g, p.warning(), 111, -88, 8);
+    sparkle(g, pink, 205, -76, 6);
+    sparkle(g, p.purple(), 189, -101, 9);
+    sparkle(g, flavour(p, 1), -78, -85, 6);
+
+    g.translate(0, -128);
+    jar(g, p);
+  }
+
+  /** Drawn about x=0, from the knob at y=2 to the base at y=126. */
+  private void jar(GraphicsContext g, ThemePalette p) {
+    var rim = p.purple().interpolate(p.accent(), .42);
+    var glass = p.surfaceBg().interpolate(rim, .12);
+    g.setFill(glass);
+    g.fillRoundRect(-47, 21, 94, 103, 26, 26);
+    g.setStroke(rim);
+    g.setLineWidth(3.2);
+    g.strokeRoundRect(-47, 21, 94, 103, 26, 26);
+    g.setStroke(rim.deriveColor(0, 1, 1, .22));
+    g.setLineWidth(4);
+    g.strokeLine(-33, 118, 33, 118);
+
+    // Up to 20 orders, with a larger wrapper for short rounds.
+    int columns = count <= 2 || capacity <= 8 ? 2 : capacity <= 15 ? 3 : 4;
+    int rows = (capacity + columns - 1) / columns;
+    double cell = 82.0 / columns;
+    double size = count <= 2 ? .9 : Math.min(cell / 46, 3.6 / rows);
+    for (int i = 0; i < count; i++) {
+      int row = i / columns;
+      int inRow = Math.min(columns, count - row * columns);
+      double x = (i % columns - (inRow - 1) * .5) * cell;
+      double y = 116 - (row + .5) * Math.min(20, 86.0 / rows);
+      double angle = ((i * 13) % 23) - 11;
+      if (i == count - 1 && drop < 1) {
+        // Accelerate downwards, then bounce once as the sweet lands.
+        double fall = Math.min(1, drop / .72);
+        y = 36 + (y - 36) * fall * fall;
+        if (drop > .72) y -= 6 * Math.sin(Math.PI * (drop - .72) / .28);
+        angle -= (1 - drop) * 55;
+      }
+      var tone = i % 5 == 0 ? berry(p) : flavour(p, i);
+      candy(g, tone, x, y, size, angle);
+    }
+
+    g.setStroke(Color.WHITE.deriveColor(0, 1, 1, .78));
+    g.setLineWidth(4);
+    g.strokeLine(-39, 36, -39, 50);
+    g.strokeLine(-39, 57, -39, 59);
+    g.setFill(gloss(p.warning()));
+    g.fillOval(-8, 2, 16, 16);
+    g.setFill(gloss(berry(p)));
+    g.fillRoundRect(-41, 14, 82, 15, 11, 11);
+    g.setStroke(Color.WHITE.deriveColor(0, 1, 1, .55));
+    g.setLineWidth(2.4);
+    g.strokeLine(-33, 17, 15, 17);
+  }
+
+  private static void candy(GraphicsContext g, Color color, double x, double y, double s, double angle) {
     g.save();
     g.translate(x, y);
-    Color milk = p.surfaceBg();
-    g.setFill(milk.interpolate(p.accent(), .13));
-    g.fillRoundRect(6, 22, 91, 103, 23, 23);
-    g.setStroke(p.accent().interpolate(milk, .30));
-    g.setLineWidth(3);
-    g.strokeRoundRect(6, 22, 91, 103, 23, 23);
-    g.setLineWidth(4);
-    g.setStroke(milk);
-    g.strokeLine(14, 45, 14, 63);
-    Color[] flavors = {berry, p.warning(), p.success(), p.purple()};
-    // The four round lengths (5, 10, 15, 20) fit at one sweet per answer,
-    // including the shorter custom round that repeats only previously missed questions.
-    int columns = Math.min(5, (int) Math.ceil(Math.sqrt(capacity)));
-    int rows = (int) Math.ceil((double) capacity / columns);
-    double stepX = 71.0 / columns;
-    double stepY = Math.min(stepX, 83.0 / rows);
-    double radius = Math.min(9, Math.min(stepX, stepY) * .40);
-    g.setLineWidth(Math.max(1, radius * .24));
-    for (int i = 0; i < packed; i++) {
-      double cx = 16 + (i % columns + .5) * stepX;
-      double cy = 120 - (i / columns + .5) * stepY;
-      Color color = flavors[i % flavors.length];
-      g.setFill(color);
-      g.fillOval(cx - radius, cy - radius, 2 * radius, 2 * radius);
-      g.setStroke(color.interpolate(milk, .70));
-      g.strokeLine(cx - radius / 3, cy + radius / 3, cx + radius / 3, cy - radius / 3);
+    g.rotate(angle);
+    g.scale(s, s);
+    g.setFill(color);
+    for (int i = 0; i < 2; i++) {
+      g.beginPath();
+      g.moveTo(9, 0);
+      g.lineTo(21, -7);
+      g.lineTo(19, 0);
+      g.lineTo(21, 7);
+      g.closePath();
+      g.fill();
+      g.scale(-1, 1);
     }
-    g.setFill(berry);
-    g.fillRoundRect(12, 15, 80, 14, 6, 6);
-    g.setFill(berry.interpolate(milk, .42));
-    g.fillRoundRect(15, 15, 73, 4, 4, 4);
-    g.setFill(p.warning());
-    g.fillOval(43, 1, 17, 15);
+    g.setFill(gloss(color));
+    g.fillRoundRect(-12, -9, 24, 18, 17, 17);
+    g.setStroke(Color.WHITE.deriveColor(0, 1, 1, .8));
+    g.setLineWidth(3);
+    g.strokeLine(-6, 5, 0, -6);
+    g.strokeLine(0, 6, 6, -5);
     g.restore();
   }
 
-  private static void pop(GraphicsContext g, double x, double y, double r,
-      Color fill, ThemePalette p) {
-    g.setStroke(p.mutedInk());
-    g.setLineWidth(4);
-    g.strokeLine(x, y + 7, x, 119);
-    g.setFill(fill);
-    g.fillOval(x - r, y - r, 2 * r, 2 * r);
-    g.setStroke(fill.interpolate(p.surfaceBg(), .77));
-    g.setLineWidth(3.4);
+  private static void pop(GraphicsContext g, Color color, double x, double y, double r, double angle) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.setStroke(color.darker());
+    g.setLineWidth(r * .14);
+    g.strokeLine(0, 0, 0, r * 2.3);
+    g.setFill(gloss(color));
+    g.fillOval(-r, -r, 2 * r, 2 * r);
+    g.setStroke(Color.WHITE.deriveColor(0, 1, 1, .87));
+    g.setLineWidth(r * .15);
     g.beginPath();
-    g.moveTo(x, y);
-    for (int i = 1; i < 75; i++) {
-      double a = i * .14;
-      double rr = r * .0108 * i;
-      g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-    }
+    g.moveTo(0, 0);
+    for (double t = .1; t < 13; t += .1)
+      g.lineTo(Math.cos(t) * t * r / 16, Math.sin(t) * t * r / 16);
     g.stroke();
+    g.restore();
   }
 
-  private static void sweet(GraphicsContext g, double x, double y, Color fill,
-      ThemePalette p) {
-    g.setFill(fill.interpolate(p.surfaceBg(), .24));
-    g.fillPolygon(new double[] {x - 8, x - 19, x - 19}, new double[] {y, y - 7, y + 7}, 3);
-    g.fillPolygon(new double[] {x + 8, x + 19, x + 19}, new double[] {y, y - 7, y + 7}, 3);
-    g.setFill(fill);
-    g.fillRoundRect(x - 11, y - 9, 22, 18, 15, 15);
-    g.setStroke(fill.interpolate(p.surfaceBg(), .7));
-    g.setLineWidth(2);
-    g.strokeLine(x - 3, y + 4, x + 2, y - 4);
+  private static void sparkle(GraphicsContext g, Color color, double x, double y, double r) {
+    g.setFill(color);
+    g.beginPath();
+    g.moveTo(x, y - r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.quadraticCurveTo(x, y, x, y + r);
+    g.quadraticCurveTo(x, y, x - r, y);
+    g.quadraticCurveTo(x, y, x, y - r);
+    g.fill();
+  }
+
+  static void backdrop(GraphicsContext g, double w, double h, ThemePalette p, ColorMode mode) {
+    g.save();
+    g.setGlobalAlpha(mode.isDark() ? .20 : .25);
+    g.setLineCap(StrokeLineCap.ROUND);
+    double margin = (w - CandyPages.WIDTH) / 2;
+    int columns = margin < 64 ? 0 : (int) Math.ceil(margin / 132);
+    for (int col = 0; col < columns; col++) {
+      for (int row = 0; row * 96 + 60 < h; row++) {
+        double x = (col + .5 + .13 * Math.sin(row * 2.4)) * margin / columns;
+        double y = 34 + row * 96 + 18 * (col % 2);
+        motif(g, p, x, y, row + col);
+        motif(g, p, w - x, y, row + col + 2);
+      }
+    }
+    g.restore();
+  }
+
+  private static void motif(GraphicsContext g, ThemePalette p, double x, double y, int seed) {
+    switch (seed % 4) {
+      case 0 -> pop(g, p.warning(), x, y, 13, 30);
+      case 1 -> candy(g, p.success(), x, y, .87, 22);
+      case 2 -> pop(g, p.purple(), x, y, 12, -26);
+      case 3 -> candy(g, berry(p), x, y, .85, -24);
+    }
   }
 }

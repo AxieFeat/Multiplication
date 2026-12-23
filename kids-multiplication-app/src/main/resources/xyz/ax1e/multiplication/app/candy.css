@@ -1,54 +1,120 @@
-/* Shop fittings pick up semantic DeskUI tones, including in Kids Dark and Studio. */
-.candy .workspace-frame, .candy .page-scroll > .viewport { -fx-background-color: -desk-warning-wash; }
-.candy .shopfront, .candy .receipt, .candy .candy-round {
-  -fx-background-color: -desk-surface;
-  -fx-padding: 18 22;
-  -fx-background-radius: 19;
-  -fx-border-radius: 19;
-  -fx-border-color: -desk-warning-border;
-  -fx-border-width: 2;
-  -fx-spacing: 13;
+/* Application styling uses the same semantic colours as the selected DeskUI theme. */
+.header-brand .brand { -fx-font-size: 20px; }
+.header-brand .brand-mark .glyph {
+  -fx-scale-x: 1.65;
+  -fx-scale-y: 1.65;
+  -fx-stroke: -desk-brand-fill;
+  -fx-stroke-width: 1.6;
 }
-.candy .shopfront .label { -fx-text-alignment: center; }
-.candy .display-title {
-  -fx-font-size: 39px;
+.playing .header { -fx-background-color: -desk-danger-wash; }
+.mode-light.playing .header { -fx-background-color: derive(-desk-danger-border, 56%); }
+#openProgress {
+  -fx-background-color: -desk-wash;
+  -fx-border-color: transparent;
+  -fx-padding: 9 15;
+}
+#openProgress:hover { -fx-background-color: -desk-wash-hover; }
+.button.shop-disclosure {
+  -fx-graphic-text-gap: 10;
+  -fx-padding: 9 16 12;
+  -fx-font-size: 16px;
+}
+.button.shop-disclosure:focused { -fx-text-fill: -desk-accent-ink; }
+
+.shop-card {
+  -fx-background-color:
+      linear-gradient(from 0px 0px to 15px 15px, repeat, -desk-danger 0%, -desk-danger 48%, -desk-danger-wash 52%, -desk-danger-wash 100%),
+      -desk-surface;
+  -fx-background-radius: 24, 17;
+  -fx-background-insets: 0, 8;
+  -fx-effect: dropshadow(gaussian, -desk-shadow-medium, 16, 0, 0, 5);
+  -fx-padding: 26 28 28;
+}
+.shop-caption {
+  -fx-font-size: 13px;
   -fx-font-weight: bold;
-  -fx-text-fill: -desk-ink;
-}
-.candy .eyebrow {
   -fx-text-fill: -desk-danger-ink;
-  -fx-font-size: 12px;
-  -fx-font-weight: bold;
 }
-.candy .round-summary, .candy .story { -fx-text-fill: -desk-quiet; }
-.candy .story { -fx-font-size: 16px; }
-.candy .order-ticket {
-  -fx-padding: 13 19;
+.shop-title { -fx-font-size: 40px; }
+.shop-copy, .shop-summary {
+  -fx-text-fill: -desk-quiet;
+  -fx-font-size: 17px;
+  -fx-text-alignment: center;
+}
+.shop-summary { -fx-font-size: 16px; }
+.shop-window { -fx-min-height: 182; -fx-pref-height: 182; -fx-max-height: 182; }
+.button.shop-action { -fx-min-height: 50; -fx-min-width: 212; -fx-font-size: 17px; }
+#shopResult .button { -fx-min-height: 46; }
+
+.order {
   -fx-background-color: -desk-warning-wash;
-  -fx-background-radius: 13;
-  -fx-border-color: -desk-warning-border;
+  -fx-background-radius: 15;
+  -fx-padding: 16 24;
+  -fx-border-color: transparent transparent -desk-warning-border;
+  -fx-border-style: hidden hidden dashed;
   -fx-border-width: 0 0 2;
-  -fx-border-style: dashed;
-  -fx-border-radius: 13;
+  -fx-border-radius: 15;
 }
-.candy .math-expression { -fx-font-size: 55px; }
-.candy .jar-caption { -fx-font-size: 13px; -fx-text-fill: -desk-quiet; }
-.candy .receipt { -fx-border-style: dashed; }
-.candy .result-count { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -desk-accent-ink; }
-.candy .button.details-toggle { -fx-min-height: 44; -fx-padding: 8 16; }
-.candy .keyboard-key { -fx-background-radius: 12; -fx-border-radius: 12; }
-.candy .choice-tile.flavour-0 .keyboard-key { -fx-background-color: -desk-accent-wash; -fx-text-fill: -desk-accent-ink; }
-.candy .choice-tile.flavour-1 .keyboard-key { -fx-background-color: -desk-success-wash; -fx-text-fill: -desk-success-ink; }
-.candy .choice-tile.flavour-2 .keyboard-key { -fx-background-color: -desk-warning-wash; -fx-text-fill: -desk-warning-ink; }
-.candy .choice-tile.flavour-3 .keyboard-key { -fx-background-color: -desk-info-wash; -fx-text-fill: -desk-info-ink; }
-.candy .candy-mark {
-  -fx-shape: "M0 1 L7 4 Q12 -3 18 4 L25 1 L24 7 L25 13 L18 10 Q12 17 7 10 L0 13 L1 7 Z";
+.mode-dark .order { -fx-background-color: -desk-accent-wash; -fx-border-color: transparent transparent -desk-accent-border; }
+.order .math-expression { -fx-font-size: 58px; -fx-padding: 0; }
+#quizCard { -fx-padding: 24 28; -fx-spacing: 12; }
+.order-progress { -fx-min-width: 190; -fx-pref-width: 190; }
+.jar-count { -fx-font-weight: bold; -fx-font-size: 16px; }
+#candyJar { -fx-min-height: 116; -fx-pref-height: 116; -fx-max-height: 116; }
+.button.selectable-tile.choice-tile {
+  -fx-min-height: 72;
+  -fx-padding: 8 18 11 18;
 }
-.candy .flavour-0 .candy-mark { -fx-background-color: -desk-accent-border; }
-.candy .flavour-1 .candy-mark { -fx-background-color: -desk-success-border; }
-.candy .flavour-2 .candy-mark { -fx-background-color: -desk-warning-border; }
-.candy .flavour-3 .candy-mark { -fx-background-color: -desk-info-border; }
-.candy .choice-tile:locked .candy-mark { -fx-opacity: 0; }
-.candy .button.selectable-tile.choice-tile { -fx-background-radius: 25, 22; }
-.candy .button.selectable-tile.choice-tile .selectable-tile-title { -fx-font-size: 25px; }
-.candy .button:focused { -fx-border-color: -desk-focus-ring; -fx-border-width: 2; }
+.button.selectable-tile.choice-tile .selectable-tile-title { -fx-font-size: 27px; }
+.button.choice-tile.small-choice { -fx-padding: 8 9 11; }
+.button.choice-tile.small-choice .selectable-tile-title { -fx-font-size: 24px; }
+.button.choice-tile .keyboard-key {
+  -fx-font-size: 13px;
+  -fx-border-radius: 14;
+  -fx-background-radius: 14;
+  -fx-padding: 0;
+}
+.flavour-0 .keyboard-key {
+  -fx-text-fill: -desk-accent-ink;
+  -fx-background-color: -desk-accent-wash;
+  -fx-border-color: -desk-accent-border;
+}
+.flavour-1 .keyboard-key {
+  -fx-text-fill: -desk-success-ink;
+  -fx-background-color: -desk-success-wash;
+  -fx-border-color: -desk-success-border;
+}
+.flavour-2 .keyboard-key {
+  -fx-text-fill: -desk-warning-ink;
+  -fx-background-color: -desk-warning-wash;
+  -fx-border-color: -desk-warning-border;
+}
+.flavour-3 .keyboard-key {
+  -fx-text-fill: -desk-info-ink;
+  -fx-background-color: -desk-info-wash;
+  -fx-border-color: -desk-info-border;
+}
+#quizCard .button.choice-tile:dimmed { -fx-opacity: .73; }
+#quizCard .button.choice-tile:focused { -fx-effect: dropshadow(gaussian, -desk-focus-ring, 7, .14, 0, 0); }
+#quizCard .feedback-banner { -fx-padding: 9 16; }
+#quizCard .feedback-title { -fx-font-size: 17px; -fx-font-weight: bold; }
+#quizCard .feedback-detail { -fx-font-size: 15px; -fx-text-fill: -desk-ink; }
+
+/* Leave room for the feedback and next action on small laptop displays. */
+.root:laptop .shop-window { -fx-min-height: 158; -fx-pref-height: 158; -fx-max-height: 158; }
+.root:laptop #shopHome { -fx-padding: 22 28; -fx-spacing: 12; }
+.root:short-window .workspace-footer {
+  -fx-min-height: 0; -fx-pref-height: 0; -fx-max-height: 0; -fx-opacity: 0;
+}
+.root:short-window .shop-card, .root:short-window #quizCard, .root:short-window #shopHome {
+  -fx-padding: 18 22; -fx-spacing: 9;
+}
+.root:short-window .shop-title { -fx-font-size: 34px; }
+.root:short-window .shop-window { -fx-min-height: 140; -fx-pref-height: 140; -fx-max-height: 140; }
+.root:short-window .order { -fx-padding: 8 20; }
+.root:short-window .order .math-expression { -fx-font-size: 46px; }
+.root:short-window #candyJar { -fx-min-height: 88; -fx-pref-height: 88; -fx-max-height: 88; }
+.root:short-window .button.shop-action { -fx-min-height: 44; }
+.root:short-window .button.choice-tile { -fx-min-height: 58; -fx-padding: 4 12 7; }
+.root:short-window #quizCard .feedback-banner { -fx-padding: 6 14; }
+.root:short-window #quizCard .button.small-choice { -fx-padding: 4 9 7; }

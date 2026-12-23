@@ -4,10 +4,11 @@ import desk.ui.control.ChipGroup;
 import desk.ui.control.SegmentedControl;
 import desk.ui.control.SelectableTile;
 import desk.ui.control.input.AnswerInputField;
+import desk.ui.control.input.KeyPad;
 import desk.ui.theme.ColorMode;
 import desk.ui.theme.DeskThemeManager;
-import desk.ui.theme.kids.KidsTheme;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -15,13 +16,13 @@ import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
@@ -32,16 +33,21 @@ import xyz.ax1e.multiplication.core.*;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Launches the real JavaFX Stage, walks through every screen & theme state of
@@ -69,15 +75,67 @@ class VisualScreenshotAudit {
     }
   }
 
+  private static Path screenshotsDirectory() throws IOException {
+    String outProp = System.getProperty("screenshotsDir");
+    return outProp == null || outProp.isBlank() ? null : Files.createDirectories(Path.of(outProp));
+  }
+
+  @Test
+  void candyShopPreviews() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    Path outDir = screenshotsDirectory();
+    var error = new AtomicReference<Throwable>();
+    var profile = new PlayerProfile(null);
+    profile.setAnswerSoundsEnabled(false);
+    var app = new KidsMultiplicationApp(profile);
+    var stage = new Stage[1];
+    runOnFxAndWait(() -> {
+      var window = new Stage();
+      stage[0] = window;
+      app.start(window);
+      window.setX(0);
+      window.setY(0);
+      window.setWidth(1344 + window.getWidth() - window.getScene().getWidth());
+      window.setHeight(680 + window.getHeight() - window.getScene().getHeight());
+    }, error);
+    try {
+      pause(350);
+      capture(stage[0], outDir, "home.png", error);
+      runOnFxAndWait(() -> app.startQuiz(previewRound()), error);
+      pause(350);
+      capture(stage[0], outDir, "quiz.png", error);
+      runOnFxAndWait(() -> {
+        var root = app.getShell().getContentContainer();
+        assertChoiceGrid(app, 4);
+        assertJarCount(root, 0, 15);
+        String answer = Integer.toString(extractExpectedAnswer(root));
+        findAll(root, SelectableTile.class).stream().filter(t -> t.getTitle().equals(answer))
+            .findFirst().orElseThrow().fire();
+        assertJarCount(root, 1, 15);
+      }, error);
+      pause(560);
+      capture(stage[0], outDir, "correct.png", error);
+    } finally {
+      if (stage[0] != null) runOnFxAndWait(stage[0]::close, new AtomicReference<>());
+    }
+    assertNull(error.get(), () -> "Candy shop preview failed: " + error.get());
+  }
+
+  private static MultiplicationQuiz previewRound() {
+    // Keep both quiz snapshots on the same first order, before and after the answer.
+    for (int attempt = 0; attempt < 150; attempt++) {
+      var quiz = MultiplicationQuiz.create(
+          Difficulty.MEDIUM, TrainingMode.CLASSIC, List.of(6, 7, 8), 15, Set.of());
+      var first = quiz.currentQuestion();
+      if (first.options().size() == 4 && Math.min(first.left(), first.right()) >= 4) return quiz;
+    }
+    throw new AssertionError("Could not generate an opening order with four choices");
+  }
+
   @Test
   void launchRealWindowAndAuditAllScreens() throws Exception {
     Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
-
-    String outProp = System.getProperty("screenshotsDir");
-    Path outDir = outProp == null || outProp.isBlank() ? null : Path.of(outProp);
-    if (outDir != null) {
-      Files.createDirectories(outDir);
-    }
+    Path outDir = screenshotsDirectory();
 
     Path tempProfile = Files.createTempFile("kidsmult-audit-", ".properties");
     var error = new AtomicReference<Throwable>();
@@ -258,7 +316,6 @@ class VisualScreenshotAudit {
     // 5. Boss Mode in Dark Theme (6 choices + Boss HP bar!)
     runOnFxAndWait(
         () -> {
-          DeskThemeManager.setTheme(KidsTheme.INSTANCE);
           DeskThemeManager.setColorMode(ColorMode.DARK);
           var bossQuiz =
               MultiplicationQuiz.create(
@@ -278,12 +335,7 @@ class VisualScreenshotAudit {
   @Test
   void auditAllTwelveFixesCloseUp() throws Exception {
     Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
-
-    String outProp = System.getProperty("screenshotsDir");
-    Path outDir = outProp == null || outProp.isBlank() ? null : Path.of(outProp);
-    if (outDir != null) {
-      Files.createDirectories(outDir);
-    }
+    Path outDir = screenshotsDirectory();
 
     Path tempProfile = Files.createTempFile("kidsmult-fixes-", ".properties");
     var error = new AtomicReference<Throwable>();
@@ -292,7 +344,6 @@ class VisualScreenshotAudit {
 
     runOnFxAndWait(
         () -> {
-          DeskThemeManager.setTheme(KidsTheme.INSTANCE);
           DeskThemeManager.setColorMode(ColorMode.LIGHT);
           var profile = new PlayerProfile(tempProfile);
           var app = new KidsMultiplicationApp(profile);
@@ -661,14 +712,78 @@ class VisualScreenshotAudit {
   }
 
   @Test
+  void eachOrderAddsOneCandyAndOnlyCorrectAnswersGetConfetti() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
+    var error = new AtomicReference<Throwable>();
+    runOnFxAndWait(() -> {
+      var profile = new PlayerProfile(null);
+      profile.setAnswerSoundsEnabled(false);
+      var app = new KidsMultiplicationApp(profile);
+      var stage = new Stage();
+      try {
+        app.start(stage);
+        var root = app.getShell().getContentContainer();
+        var quiz = MultiplicationQuiz.create(Difficulty.MEDIUM, 6);
+        app.startQuiz(quiz);
+        var seen = EnumSet.noneOf(MultiplicationQuiz.QuestionType.class);
+        for (int i = 0; i < quiz.totalQuestions(); i++) {
+          assertNotNull(root.lookup("#quizCard"));
+          assertNotNull(root.lookup("#candyJar"));
+          var order = (Label) root.lookup("#orderNumber");
+          assertEquals("ЗАКАЗ · " + (i + 1) + " ИЗ 6", order.getText().replaceAll("\\s+", " "));
+          assertJarCount(root, i, 6);
+          var question = quiz.currentQuestion();
+          boolean correct = !seen.add(question.type()); // Miss the first of each kind.
+          if (question.type() == MultiplicationQuiz.QuestionType.MULTIPLE_CHOICE) {
+            findAll(root, SelectableTile.class).stream()
+                .filter(t -> (Integer.parseInt(t.getTitle()) == question.correctAnswer()) == correct)
+                .findFirst().orElseThrow().fire();
+          } else {
+            var keys = findAll(findAll(root, KeyPad.class).getFirst(), Button.class);
+            int answer = question.correctAnswer() + (correct ? 0 : 1);
+            for (char digit : Integer.toString(answer).toCharArray()) {
+              keys.stream().filter(k -> String.valueOf(digit).equals(k.getText()))
+                  .findFirst().orElseThrow().fire();
+            }
+            keys.stream().filter(k -> k.getStyleClass().contains("primary"))
+                .findFirst().orElseThrow().fire();
+          }
+          assertEquals(i + 1, quiz.answeredCount());
+          assertJarCount(root, i + 1, 6);
+          var banner = root.lookup(".feedback-banner");
+          assertTrue(banner.isVisible());
+          assertTrue(banner.getPseudoClassStates().contains(
+              PseudoClass.getPseudoClass(correct ? "correct" : "wrong")));
+          assertEquals(correct && !Boolean.getBoolean("kidsmult.reduceMotion"),
+              app.getShell().lookup("#answerConfetti") != null);
+          if (quiz.isFinished()) {
+            root.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                false, false, false, false));
+          } else {
+            ((Button) root.lookup("#nextQuestion")).fire();
+          }
+        }
+        assertEquals(4, quiz.correctCount());
+        assertNotNull(root.lookup("#shopResult"));
+        assertNotNull(root.lookup(".result-count"));
+        assertNotNull(root.lookup("#showReview"));
+        assertTrue(findAll(root, TableView.class).isEmpty());
+      } finally {
+        stage.close();
+      }
+    }, error);
+    assertNull(error.get(), () -> "Candy collection failed: " + error.get());
+  }
+
+  private static void assertJarCount(Parent root, int candies, int total) {
+    var label = (Label) root.lookup("#jarCount");
+    assertEquals("В банке " + candies + " из " + total, label.getText().replace(":", ""));
+  }
+
+  @Test
   void auditFourSixAndEightChoicesLayouts() throws Exception {
     Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
-
-    String outProp = System.getProperty("screenshotsDir");
-    Path outDir = outProp == null || outProp.isBlank() ? null : Path.of(outProp);
-    if (outDir != null) {
-      Files.createDirectories(outDir);
-    }
+    Path outDir = screenshotsDirectory();
 
     Path tempProfile = Files.createTempFile("kidsmult-choices-", ".properties");
     var error = new AtomicReference<Throwable>();
@@ -677,7 +792,6 @@ class VisualScreenshotAudit {
 
     runOnFxAndWait(
         () -> {
-          DeskThemeManager.setTheme(KidsTheme.INSTANCE);
           DeskThemeManager.setColorMode(ColorMode.LIGHT);
           var app = new KidsMultiplicationApp(new PlayerProfile(tempProfile));
           var stage = new Stage();
@@ -692,64 +806,90 @@ class VisualScreenshotAudit {
     // 1. EASY -> 4 choices (2x2)
     advanceToChoiceCount(appHolder[0], Difficulty.EASY, 4, error);
     pause(250);
+    runOnFxAndWait(() -> assertChoiceGrid(appHolder[0], 4), error);
     capture(stageHolder[0], outDir, "choice_4_easy_light.png", error);
 
     // 2. MEDIUM -> 6 choices (3x2)
     advanceToChoiceCount(appHolder[0], Difficulty.MEDIUM, 6, error);
     pause(250);
+    runOnFxAndWait(() -> assertChoiceGrid(appHolder[0], 6), error);
     capture(stageHolder[0], outDir, "choice_6_medium_light.png", error);
 
     // 3. HARD (Dark) -> 8 choices (4x2) at 1080x800
     runOnFxAndWait(() -> DeskThemeManager.setColorMode(ColorMode.DARK), error);
     advanceToChoiceCount(appHolder[0], Difficulty.HARD, 8, error);
     pause(250);
+    runOnFxAndWait(() -> assertChoiceGrid(appHolder[0], 8), error);
     capture(stageHolder[0], outDir, "choice_8_hard_dark.png", error);
 
-    // 4. HARD (Dark) -> 8 choices answered at minimum window width (720px) + verify 4x2 symmetry!
+    // At minimum window size, include the longer feedback with a hint for an incorrect answer.
     runOnFxAndWait(
         () -> {
           stageHolder[0].setWidth(720);
-          var tiles =
-              findAll(appHolder[0].getShell().getContentContainer(), SelectableTile.class);
-          if (tiles.size() != 8) {
-            throw new AssertionError("Expected 8 SelectableTiles, got " + tiles.size());
-          }
-          tiles.getFirst().fire();
+          stageHolder[0].setHeight(620);
+          var root = appHolder[0].getShell().getContentContainer();
+          String expected = Integer.toString(extractExpectedAnswer(root));
+          findAll(root, SelectableTile.class).stream().filter(t -> !expected.equals(t.getTitle()))
+              .findFirst().orElseThrow().fire();
         },
         error);
-    pause(300);
-    runOnFxAndWait(
-        () -> {
-          var tiles =
-              findAll(appHolder[0].getShell().getContentContainer(), SelectableTile.class);
-          double row0Y = tiles.get(0).getLayoutY();
-          double row1Y = tiles.get(4).getLayoutY();
-          for (int i = 0; i < 4; i++) {
-            if (Math.abs(tiles.get(i).getLayoutY() - row0Y) > 1.0) {
-              throw new AssertionError("Top 4 tiles of 8-choice grid must align in row 0");
-            }
-          }
-          for (int i = 4; i < 8; i++) {
-            if (Math.abs(tiles.get(i).getLayoutY() - row1Y) > 1.0 || row1Y <= row0Y) {
-              throw new AssertionError("Bottom 4 tiles of 8-choice grid must align in row 1");
-            }
-          }
-        },
-        error);
-    assertNull(error.get(), () -> "8-choice layout check failed: " + error.get());
+    pause(450);
     capture(stageHolder[0], outDir, "choice_8_hard_answered_narrow_720.png", error);
+    runOnFxAndWait(() -> {
+      assertEquals(720, stageHolder[0].getWidth(), 1);
+      assertEquals(620, stageHolder[0].getHeight(), 1);
+      assertChoiceGrid(appHolder[0], 8);
+      assertInViewport(appHolder[0], "#quizCard", ".feedback-banner", "#nextQuestion");
+      appHolder[0].showStartScreen();
+    }, error);
+    pause(150);
+    capture(stageHolder[0], outDir, "home_narrow_720.png", error);
+    runOnFxAndWait(() -> assertInViewport(appHolder[0],
+        "#shopHome", "#startRound", "#showSetup", "#showProfile"), error);
 
-    runOnFxAndWait(() -> stageHolder[0].close(), error);
+    runOnFxAndWait(stageHolder[0]::close, new AtomicReference<>());
     Files.deleteIfExists(tempProfile);
     assertNull(error.get(), () -> "4/6/8 choices audit failed: " + error.get());
+  }
+
+  private static void assertInViewport(KidsMultiplicationApp app, String... ids) {
+    var scroll = app.getShell().getPageScroll();
+    var viewport = scroll.lookup(".viewport");
+    Bounds area = viewport.localToScene(viewport.getLayoutBounds());
+    for (String id : ids) {
+      Node part = scroll.lookup(id);
+      assertTrue(part.isVisible(), id);
+      Bounds box = part.localToScene(part.getLayoutBounds());
+      assertTrue(area.contains(box), () -> id + " " + box + " exceeds viewport " + area);
+    }
+  }
+
+  private static void assertChoiceGrid(KidsMultiplicationApp app, int count) {
+    var tiles = findAll(app.getShell().getContentContainer(), SelectableTile.class);
+    assertEquals(count, tiles.size());
+    int columns = count / 2;
+    var first = tiles.getFirst();
+    var secondRow = tiles.get(columns);
+    assertTrue(first.getWidth() > 0 && first.getHeight() > 0);
+    assertTrue(secondRow.getLayoutY() >= first.getLayoutY() + first.getHeight());
+    for (int i = 0; i < count; i++) {
+      var tile = tiles.get(i);
+      assertEquals(first.getWidth(), tile.getWidth(), 1);
+      assertEquals(first.getHeight(), tile.getHeight(), 1);
+      assertEquals(tiles.get(i % columns).getLayoutX(), tile.getLayoutX(), 1);
+      assertEquals((i < columns ? first : secondRow).getLayoutY(), tile.getLayoutY(), 1);
+      if (i % columns > 0) {
+        var previous = tiles.get(i - 1);
+        assertTrue(tile.getLayoutX() >= previous.getLayoutX() + previous.getWidth());
+      }
+    }
   }
 
   @Test
   void childCanStartWithoutSetupAndUseNumberShortcuts() throws Exception {
     Assumptions.assumeTrue(toolkitAvailable, "JavaFX display toolkit unavailable");
-    String screenshots = System.getProperty("screenshotsDir", "");
-    Path output = screenshots.isBlank() ? null : Files.createDirectories(Path.of(screenshots));
-    Path profilePath = Files.createTempFile("kidsmult-story-", ".properties");
+    Path output = screenshotsDirectory();
+    Path profilePath = Files.createTempFile("kidsmult-shop-", ".properties");
     var error = new AtomicReference<Throwable>();
     var stage = new Stage[1];
     var app = new KidsMultiplicationApp[1];
@@ -764,12 +904,14 @@ class VisualScreenshotAudit {
         app[0].start(stage[0]);
         var shell = app[0].getShell();
         var page = shell.getContentContainer();
+        assertNotNull(page.lookup("#shopHome"));
+        assertNotNull(page.lookup("#showProfile"));
         if (!findAll(page, SelectableTile.class).isEmpty()) {
           throw new AssertionError("Setup choices must not compete with the start button on entry");
         }
         var start = (Button) shell.lookup("#startRound");
         start.fire();
-        if (page.lookup(".math-expression") == null || page.lookup("#startRound") != null) {
+        if (page.lookup("#questionPrompt") == null || page.lookup("#startRound") != null) {
           throw new AssertionError("One click should start the round");
         }
 
@@ -801,10 +943,10 @@ class VisualScreenshotAudit {
         if (current[0].answeredCount() != before + 1) {
           throw new AssertionError("A repeated shortcut must never count an extra answer");
         }
-        Node previousPrompt = shell.lookup(".math-expression");
+        Node previousPrompt = shell.lookup("#questionPrompt");
         shell.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
             false, false, false, false));
-        Node nextPrompt = shell.lookup(".math-expression");
+        Node nextPrompt = shell.lookup("#questionPrompt");
         if (nextPrompt == null || nextPrompt == previousPrompt) {
           throw new AssertionError("Enter should advance to the next question");
         }
@@ -893,19 +1035,9 @@ class VisualScreenshotAudit {
   }
 
   private static int extractExpectedAnswer(Parent root) {
-    for (var lbl : findAll(root, javafx.scene.control.Label.class)) {
-      String txt = lbl.getText();
-      if (txt != null && txt.contains("×") && txt.contains("=")) {
-        String[] parts = txt.replace("=", "").replace("?", "").strip().split("×");
-        if (parts.length == 2) {
-          try {
-            return Integer.parseInt(parts[0].strip()) * Integer.parseInt(parts[1].strip());
-          } catch (NumberFormatException ignored) {
-          }
-        }
-      }
-    }
-    return 56;
+    String prompt = ((Label) root.lookup("#questionPrompt")).getText();
+    String[] factors = prompt.substring(0, prompt.indexOf('=')).split("×");
+    return Integer.parseInt(factors[0].strip()) * Integer.parseInt(factors[1].strip());
   }
 
   private static void advanceNextQuestion(
@@ -913,14 +1045,10 @@ class VisualScreenshotAudit {
     runOnFxAndWait(
         () -> {
           var root = app.getShell().getContentContainer();
-          for (var btn : findAll(root, javafx.scene.control.Button.class)) {
-            if (btn.isVisible()
-                && !btn.isDisable()
-                && (btn.getText().contains("Следующий") || btn.getText().contains("итоги"))) {
-              btn.fire();
-              break;
-            }
-          }
+          var btn = (Button) root.lookup("#nextQuestion");
+          if (btn == null || !btn.isVisible() || btn.isDisabled())
+            throw new AssertionError("Expected an enabled next-question action after answering");
+          btn.fire();
         },
         error);
   }
