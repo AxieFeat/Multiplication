@@ -558,6 +558,7 @@ public final class KidsMultiplicationApp extends Application {
         : buildTextInputPane(question, feedbackBanner, onAfterAnswer);
     card.getChildren().addAll(order, answers, feedbackBanner, nextButton);
     showPage(card);
+    answerEffects.prepare(card);
   }
 
   private Node buildMultipleChoiceGrid(

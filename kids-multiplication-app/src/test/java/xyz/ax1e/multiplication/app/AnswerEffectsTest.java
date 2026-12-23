@@ -13,6 +13,7 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.image.Image;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -61,7 +62,7 @@ class AnswerEffectsTest {
       var host = new StackPane(card);
       host.setPadding(new Insets(0, 24, 0, 24));
       var burst = new Confetti(host);
-      host.getChildren().add(burst.canvas);
+      burst.prepare(card);
       var params = new SnapshotParameters();
       params.setFill(Color.TRANSPARENT);
       // Compare the same burst at the same instant to keep the particle paths consistent.
@@ -70,8 +71,8 @@ class AnswerEffectsTest {
         int width = size[0], height = size[1];
         host.resize(width, height);
         host.layout();
-        burst.interpolate(.32);
-        var image = burst.canvas.snapshot(params, null);
+        burst.render(.32);
+        var image = host.snapshot(params, null);
         assertEquals(width, image.getWidth());
         assertEquals(height, image.getHeight());
         int pixels = 0, minX = width, maxX = -1, minY = height;
@@ -97,6 +98,51 @@ class AnswerEffectsTest {
         }
       }
     });
+  }
+
+  @Test
+  void confettiIsVisibleInTheAnswerFrameAndReusesBothSurfaces() throws Exception {
+    ensureJavaFx();
+    onFx(() -> {
+      var card = new Region();
+      card.setMaxSize(900, 510);
+      var host = new StackPane(card);
+      host.resize(1344, 680);
+      var profile = new PlayerProfile(null);
+      profile.setAnswerSoundsEnabled(false);
+      var params = new SnapshotParameters();
+      params.setFill(Color.TRANSPARENT);
+      try (var effects = new AnswerEffects(host, profile)) {
+        effects.prepare(card);
+        host.layout();
+        var layer = (Confetti) host.getChildren().getLast();
+        var surfaces = java.util.List.copyOf(layer.getChildren());
+        assertEquals(2, surfaces.size());
+        for (int attempt = 0; attempt < 2; attempt++) {
+          if (attempt > 0) {
+            effects.prepare(card);
+            host.layout();
+          }
+          for (var surface : surfaces) assertFalse(hasPaper(surface.snapshot(params, null)));
+          effects.answered(true);
+          assertSame(layer, host.lookup("#answerConfetti"));
+          assertEquals(surfaces, layer.getChildren());
+          // No timer tick or sleep between the answer and these snapshots.
+          for (var surface : surfaces) assertTrue(hasPaper(surface.snapshot(params, null)));
+          effects.clear();
+        }
+      }
+    });
+  }
+
+  private static boolean hasPaper(Image image) {
+    var reader = image.getPixelReader();
+    for (int y = 0; y < image.getHeight(); y++) {
+      for (int x = 0; x < image.getWidth(); x++) {
+        if ((reader.getArgb(x, y) >>> 24) > 64) return true;
+      }
+    }
+    return false;
   }
 
   @Test
@@ -130,7 +176,10 @@ class AnswerEffectsTest {
         assertNull(host.lookup("#answerConfetti"));
         profile.setConfettiEnabled(true);
         effects.answered(true);
-        host.lookup("#answerConfetti").parentProperty().addListener((o, a, b) -> {
+        var restarted = (Confetti) host.lookup("#answerConfetti");
+        assertSame(paper, restarted);
+        assertTrue(restarted.getChildren().getFirst().getBoundsInLocal().getWidth() > 0);
+        restarted.parentProperty().addListener((o, a, b) -> {
           if (b == null) expired.countDown();
         });
         stage[0].setOnHidden(e -> effects.close());
