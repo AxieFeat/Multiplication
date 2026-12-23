@@ -230,7 +230,7 @@ final class SweetCounter extends Region {
     g.strokeLine(-33, 17, 15, 17);
   }
 
-  private static void candy(GraphicsContext g, Color color, double x, double y, double s, double angle) {
+  static void candy(GraphicsContext g, Color color, double x, double y, double s, double angle) {
     g.save();
     g.translate(x, y);
     g.rotate(angle);

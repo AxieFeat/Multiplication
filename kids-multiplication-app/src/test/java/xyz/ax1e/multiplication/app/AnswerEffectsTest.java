@@ -10,6 +10,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.layout.Region;
@@ -51,34 +52,49 @@ class AnswerEffectsTest {
   }
 
   @Test
-  void bothFountainsStayOutsideTheCardWhenResized() throws Exception {
+  void bothFountainsExpandIntoFreeSpaceWithoutCoveringTheCard() throws Exception {
     ensureJavaFx();
     onFx(() -> {
       var card = new Region();
       card.setId("quizCard");
-      card.setMaxSize(672, 510);
+      card.setMaxSize(900, 510);
       var host = new StackPane(card);
+      host.setPadding(new Insets(0, 24, 0, 24));
       var burst = new Confetti(host);
       host.getChildren().add(burst.canvas);
       var params = new SnapshotParameters();
       params.setFill(Color.TRANSPARENT);
-      for (int width : new int[] {1080, 720}) {
-        host.resize(width, 620);
+      // Compare the same burst at the same instant to keep the particle paths consistent.
+      int laptopPixels = 0;
+      for (int[] size : new int[][] {{1344, 680}, {1920, 1080}, {2560, 1440}, {720, 620}}) {
+        int width = size[0], height = size[1];
+        host.resize(width, height);
         host.layout();
         burst.interpolate(.32);
         var image = burst.canvas.snapshot(params, null);
         assertEquals(width, image.getWidth());
-        int left = 0, right = 0;
+        assertEquals(height, image.getHeight());
+        int pixels = 0, minX = width, maxX = -1, minY = height;
+        double left = card.getLayoutX(), right = left + card.getWidth();
         var reader = image.getPixelReader();
-        for (int y = 0; y < image.getHeight(); y++) {
+        for (int y = 0; y < height; y++) {
           for (int x = 0; x < width; x++) {
             if (reader.getArgb(x, y) >>> 24 == 0) continue;
-            if (x < card.getLayoutX()) left++;
-            else if (x >= card.getLayoutX() + card.getWidth()) right++;
-            else fail("Confetti covering the card at " + x + ", " + y);
+            if (x >= left && x < right) fail("Confetti covering the card at " + x + ", " + y);
+            pixels++;
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
           }
         }
-        assertTrue(left > 0 && right > 0, "Both fountains should be visible");
+        assertTrue(minX < left && maxX >= right, "Both fountains should be visible at " + width);
+        if (width == 1344) laptopPixels = pixels;
+        if (width >= 1920) {
+          assertTrue(pixels > laptopPixels, "More confetti should be visible at " + width);
+          assertTrue(minX < left / 2 && maxX > (width + right) / 2,
+              "Both fountains should reach the outer half of each margin at " + width);
+          assertTrue(minY < card.getLayoutY(), "Confetti should rise above the card at " + height);
+        }
       }
     });
   }
