@@ -416,7 +416,7 @@ public final class KidsMultiplicationApp extends Application {
         CandyPages.cover(summaryHint, startButton),
         disclosure("showSetup", "Настроить игру",
             () -> Ui.column(12, modeSection, difficultySection, countSection)),
-        disclosure("showProfile", "Моя коллекция", this::buildHeroProfileCard));
+        disclosure("showProfile", "Мой уровень", this::buildHeroProfileCard));
   }
 
   /** A keyboard-operable disclosure; expensive tables and charts are built only when requested. */

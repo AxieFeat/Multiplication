@@ -285,29 +285,93 @@ final class SweetCounter extends Region {
     g.fill();
   }
 
+  private record PlacedMotif(double x, double y, double radius) {}
+
   static void backdrop(GraphicsContext g, double w, double h, ThemePalette p, ColorMode mode) {
     g.save();
-    g.setGlobalAlpha(mode.isDark() ? .20 : .25);
     g.setLineCap(StrokeLineCap.ROUND);
-    double margin = (w - CandyPages.WIDTH) / 2;
-    int columns = margin < 64 ? 0 : (int) Math.ceil(margin / 132);
-    for (int col = 0; col < columns; col++) {
-      for (int row = 0; row * 96 + 60 < h; row++) {
-        double x = (col + .5 + .13 * Math.sin(row * 2.4)) * margin / columns;
-        double y = 34 + row * 96 + 18 * (col % 2);
-        motif(g, p, x, y, row + col);
-        motif(g, p, w - x, y, row + col + 2);
+    g.setGlobalAlpha(mode.isDark() ? 0.32 : 0.38);
+
+    double stepX = 72;
+    double stepY = 56;
+    double padding = 9; // защитный зазор между элементами
+    int cols = (int) Math.ceil(w / stepX) + 2;
+    int rows = (int) Math.ceil(h / stepY) + 2;
+
+    var placed = new java.util.ArrayList<PlacedMotif>(cols * rows);
+
+    // Сначала ставим акцентные леденцы вокруг рамки «Конфетной лавки».
+    double cx = w * 0.5;
+    double halfW = Math.min(CandyPages.WIDTH * 0.5 + 36, w * 0.48);
+    double topY = 92;
+    double botY = Math.min(h - 70, 620);
+    double[] ringX = {cx - halfW, cx - halfW * 0.55, cx, cx + halfW * 0.55, cx + halfW};
+    for (int i = 0; i < ringX.length; i++) {
+      double rTop = 18;
+      if (canPlace(placed, ringX[i], topY, rTop, padding)) {
+        pop(g, i % 2 == 0 ? p.warning() : p.purple(), ringX[i], topY, 13, (i - 2) * 16);
+        placed.add(new PlacedMotif(ringX[i], topY, rTop));
+      }
+      double rBot = 17;
+      if (canPlace(placed, ringX[i], botY, rBot, padding)) {
+        pop(g, i % 2 == 0 ? berry(p) : p.warning(), ringX[i], botY, 12, (2 - i) * 14);
+        placed.add(new PlacedMotif(ringX[i], botY, rBot));
       }
     }
+
+    // Затем заполняем сетку с проверкой радиуса.
+    for (int row = -1; row < rows; row++) {
+      double rowOffset = (row & 1) == 0 ? 0 : stepX * 0.5;
+      for (int col = -1; col < cols; col++) {
+        int seed = row * 31 + col * 17;
+        int kind = Math.floorMod(seed, 5);
+        double radius = kind < 3 ? 18 : 21; // леденцы чуть компактнее, обёртки конфет пошире
+
+        double baseX = col * stepX + rowOffset;
+        double baseY = row * stepY;
+
+        double x = baseX + 11 * Math.sin(seed * 1.37);
+        double y = baseY + 9 * Math.cos(seed * 0.91);
+
+        if (!canPlace(placed, x, y, radius, padding)) {
+          // Пробуем вернуть в центр ячейки без джиттера, чтобы не оставлять лишних дыр.
+          x = baseX;
+          y = baseY;
+          if (!canPlace(placed, x, y, radius, padding)) continue;
+        }
+
+        motif(g, p, x, y, seed);
+        placed.add(new PlacedMotif(x, y, radius));
+      }
+    }
+
     g.restore();
   }
 
+  private static boolean canPlace(
+          java.util.List<PlacedMotif> placed, double x, double y, double radius, double padding) {
+    for (var item : placed) {
+      double minDist = item.radius() + radius + padding;
+      double dx = item.x() - x;
+      double dy = item.y() - y;
+      if (dx * dx + dy * dy < minDist * minDist) return false;
+    }
+    return true;
+  }
+
+
+
   private static void motif(GraphicsContext g, ThemePalette p, double x, double y, int seed) {
-    switch (seed % 4) {
-      case 0 -> pop(g, p.warning(), x, y, 13, 30);
-      case 1 -> candy(g, p.success(), x, y, .87, 22);
-      case 2 -> pop(g, p.purple(), x, y, 12, -26);
-      case 3 -> candy(g, berry(p), x, y, .85, -24);
+    int m = Math.floorMod(seed, 20);
+    switch (m) {
+      case 0, 1, 2 -> pop(g, p.warning(), x, y, 13, 28);
+      case 3, 4 -> pop(g, p.purple(), x, y, 12, -24);
+      case 5, 6 -> pop(g, berry(p), x, y, 11.5, 14);
+      case 7, 8, 9, 10, 11 -> candy(g, p.success(), x, y, 0.88, 22);
+      case 12, 13, 14, 15, 16 -> candy(g, berry(p), x, y, 0.86, -20);
+      default -> candy(g, p.accent().deriveColor(-40, 1, 1, 1), x, y, 0.86, 12);
     }
   }
+
+
 }
