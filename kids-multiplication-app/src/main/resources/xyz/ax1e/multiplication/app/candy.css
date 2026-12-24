@@ -1,4 +1,21 @@
 /* Application styling uses the same semantic colours as the selected DeskUI theme. */
+.header { -fx-background-color: -desk-danger-wash; }
+.mode-light .header { -fx-background-color: derive(-desk-danger-border, 56%); }
+.mode-dark .header { -fx-background-color: -desk-danger-wash; }
+
+/*Кнопки */
+.button.shop-action {
+  -fx-background-color: #e04f7a;
+  -fx-text-fill: #ffffff;
+}
+.button.shop-action:hover {
+  -fx-background-color: #cf3f6b;
+}
+.button.shop-action:pressed {
+  -fx-background-color: #b5325a;
+}
+
+
 .header-brand .brand { -fx-font-size: 20px; }
 .header-brand .brand-mark .glyph {
   -fx-scale-x: 1.65;
