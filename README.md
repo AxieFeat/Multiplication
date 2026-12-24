@@ -1,5 +1,6 @@
 # KidsMultiplication
 
+
 [English](README.md) | [Русский](README_ru.md) | [AI Agent Guide (AGENTS.md)](AGENTS.md)
 
 Interactive, game-inspired multiplication table trainer for school children (ages 8–11), built on **DeskUI 2.0** (`KidsTheme` — playful tactile 3D arcade UI with `Nunito` typography and built-in Light & Dark modes).
