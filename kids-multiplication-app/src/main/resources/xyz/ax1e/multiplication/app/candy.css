@@ -129,24 +129,25 @@
 /* Кнопка «Открыть лавку» (включая случай, если на ней висит .primary) */
 .button.shop-action,
 .button.primary.shop-action {
-  -fx-background-color: #e04f7a;
+  -fx-background-color: -desk-accent;
   -fx-background-insets: 0;
-  -fx-border-color: #cf3f6b;
-  -fx-text-fill: #ffffff;
+  -fx-border-color: transparent transparent -kids-accent-lip;
+  -fx-border-width: 0 0 4;
+  -fx-text-fill: -desk-on-accent;
 }
 .button.shop-action:hover,
 .button.primary.shop-action:hover {
-  -fx-background-color: #cf3f6b;
+  -fx-background-color: -desk-accent-hover;
 }
 .button.shop-action:pressed,
 .button.primary.shop-action:pressed {
-  -fx-background-color: #b5325a;
+  -fx-background-color: -desk-accent-pressed;
 }
 
 /* Выбранные карточки «Как играем?» / «Числа и сложность» */
 .button.selectable-tile:selected,
 .button.selectable-tile:selected:hover {
-  -fx-background-color: #e04f7a, #fde8ef;
+  -fx-background-color: -desk-accent, -desk-accent-wash;
   -fx-background-insets: 0, 1.5;
   -fx-background-radius: 10, 8.5;
 }
@@ -154,57 +155,59 @@
 /* Кнопки таблиц ×2..×9 */
 .filter-chip:selected,
 .toggle-button.filter-chip:selected {
-  -fx-background-color: #e04f7a;
-  -fx-border-color: #e04f7a;
-  -fx-text-fill: #ffffff;
+  -fx-background-color: -desk-accent;
+  -fx-border-color: -desk-accent;
+  -fx-text-fill: -desk-on-accent;
 }
 .filter-chip:selected:hover,
 .toggle-button.filter-chip:selected:hover {
-  -fx-background-color: #cf3f6b;
-  -fx-border-color: #cf3f6b;
+  -fx-background-color: -desk-accent-hover;
+  -fx-border-color: -desk-accent-hover;
 }
 
 /* Тумблер «Клавиатура на экране» */
 .switch-control:selected .switch-track {
-  -fx-background-color: #e04f7a;
-  -fx-border-color: #e04f7a;
+  -fx-background-color: -desk-accent;
+  -fx-border-color: -desk-accent;
 }
 
 /* Основные акцентные кнопки (включая «Проверить», галочку на numpad и «Открыть лавку» без .shop-action) */
 .button.primary,
 .button.primary:focused,
 .button.primary:default {
-  -fx-background-color: #e04f7a;
+  -fx-background-color: -desk-accent;
   -fx-background-insets: 0;
-  -fx-border-color: #cf3f6b;
-  -fx-text-fill: #ffffff;
+  -fx-border-color: transparent transparent -kids-accent-lip;
+  -fx-border-width: 0 0 4;
+  -fx-text-fill: -desk-on-accent;
 }
 
 .button.primary:hover {
-  -fx-background-color: #cf3f6b;
-  -fx-border-color: #b5325a;
+  -fx-background-color: -desk-accent-hover;
+  -fx-border-color: transparent transparent -kids-accent-lip;
 }
 
 .button.primary:pressed,
 .button.primary:armed {
-  -fx-background-color: #b5325a;
-  -fx-border-color: #b5325a;
+  -fx-background-color: -desk-accent-pressed;
+  -fx-border-color: transparent transparent -kids-accent-lip;
 }
 
 /* Если галочка на клавиатуре имеет отдельный класс */
 .keypad-grid .button.primary,
 .keypad-grid .button.primary:hover,
 .keypad-grid .button.primary:pressed {
-  -fx-background-color: #e04f7a;
-  -fx-border-color: #cf3f6b;
-  -fx-text-fill: #ffffff;
+  -fx-background-color: -desk-accent;
+  -fx-border-color: transparent transparent -kids-accent-lip;
+  -fx-border-width: 0 0 4;
+  -fx-text-fill: -desk-on-accent;
 }
-.keypad-grid .button.primary:hover { -fx-background-color: #cf3f6b; }
-.keypad-grid .button.primary:pressed { -fx-background-color: #b5325a; }
+.keypad-grid .button.primary:hover { -fx-background-color: -desk-accent-hover; }
+.keypad-grid .button.primary:pressed { -fx-background-color: -desk-accent-pressed; }
 
 /* Рамка поля ответа в фокусе (сохраняем многослойность, меняем только акцентный слой) */
 .answer-field:focus-within {
-  -fx-background-color: -desk-frame-outer, -desk-frame-shell, #e04f7a, -desk-surface-input;
+  -fx-background-color: -desk-frame-outer, -desk-frame-shell, -desk-accent, -desk-surface-input;
 }
 
 /* Полоса уровня / прогресса XP */
@@ -212,7 +215,7 @@
 .level-progress > .bar,
 .level-progress-fill,
 .xp-progress-bar > .bar {
-  -fx-background-color: #e04f7a;
+  -fx-background-color: -desk-accent;
   -fx-background-insets: 0;
 }
 
@@ -221,12 +224,12 @@
 .root .button.selectable-tile:selected:focused,
 .root .toggle-button.selectable-tile:selected,
 .root .toggle-button.selectable-tile:selected:hover {
-  -fx-background-color: #e04f7a, #fff0f4;
+  -fx-background-color: -desk-accent, -desk-accent-wash;
   -fx-background-insets: 0, 1.5;
   -fx-background-radius: 14, 12.5;
   -fx-border-color: transparent;
   -fx-border-width: 0;
-  -fx-effect: dropshadow(gaussian, #f4bfd0, 8, 0, 0, 2);
+  -fx-effect: dropshadow(gaussian, -desk-focus-ring, 8, 0, 0, 2);
 }
 
 
