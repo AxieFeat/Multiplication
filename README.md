@@ -23,3 +23,4 @@ Interactive, game-inspired multiplication table trainer for school children (age
 ```powershell
 .\gradlew.bat :kids-multiplication-app:run
 ```
+
