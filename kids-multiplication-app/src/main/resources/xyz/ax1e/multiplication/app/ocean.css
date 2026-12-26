@@ -1,3 +1,30 @@
+/* Обычный режим тулбара (тёмно-синий/бирюзовый фон) */
+.theme-ocean .header .icon-button:hover,
+.theme-ocean .header .icon-button:focused {
+  -fx-background-color: rgba(130, 232, 255, 0.24);
+}
+
+.theme-ocean .header .icon-button:pressed,
+.theme-ocean .header .icon-button:armed {
+  -fx-background-color: rgba(130, 232, 255, 0.38);
+}
+
+/* Режим игры (.playing), где фон тулбара светлый (-desk-info-wash) */
+.theme-ocean.playing .header .icon-button:hover,
+.theme-ocean.playing .header .icon-button:focused {
+  -fx-background-color: rgba(64, 196, 232, 0.28);
+}
+
+.theme-ocean.playing .header .icon-button:pressed,
+.theme-ocean.playing .header .icon-button:armed {
+  -fx-background-color: rgba(64, 196, 232, 0.42);
+}
+
+
+
+
+
+
 .theme-ocean.mode-light, .theme-ocean.mode-dark {
   -desk-accent-top: derive(-desk-info, -12%);
   -desk-accent: derive(-desk-info, -24%);
@@ -9,6 +36,7 @@
   -desk-accent-ink: -desk-info-ink;
   -desk-focus-ring: -desk-info;
 }
+
 .theme-ocean .header { -fx-background-color: -desk-accent; }
 .header-brand .brand { -fx-font-size: 20px; -fx-text-fill: -desk-on-accent; }
 .header .icon-button .glyph { -fx-stroke: -desk-on-accent; }
@@ -34,7 +62,21 @@
 .dive-title { -fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
 .field-kicker { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -desk-info-ink; }
 .dive-strip { -fx-background-color: -desk-info-wash; -fx-padding: 16 24; -fx-spacing: 6; }
-.dive-strip, .button.shop-disclosure { -fx-opacity: .95; }
+.glass-card, .glass-button .button.shop-disclosure {
+  -fx-background-color: transparent;
+  -fx-effect: null;
+}
+.glass-surface {
+  -fx-background-color: -desk-info-wash;
+  -fx-background-radius: 21;
+  -fx-opacity: .86;
+}
+.dive-cover .glass-surface {
+  -fx-background-color: -desk-surface;
+  -fx-opacity: .9;
+}
+.glass-button .glass-surface { -fx-background-radius: 14; }
+.glass-button:hover .glass-surface { -fx-opacity: 1; }
 .button.shop-disclosure { -fx-background-color: -desk-info-wash; -fx-border-color: -desk-info-border; }
 .button.shop-disclosure:hover { -fx-background-color: -desk-surface; }
 .field-placard {
@@ -46,6 +88,8 @@
 }
 .field-placard .math-expression { -fx-font-size: 56px; -fx-text-fill: -desk-ink; }
 .field-answers { -fx-padding: 22; -fx-spacing: 14; }
+.field-answers.glass-card { -fx-border-color: -desk-info-border; -fx-border-radius: 21; }
+.field-answers > .glass-surface { -fx-opacity: .74; }
 .field-answers .button.choice-tile { -fx-min-height: 65; }
 .field-answers .button.choice-tile .selectable-tile-title { -fx-font-size: 26px; }
 .theme-ocean .button.primary {

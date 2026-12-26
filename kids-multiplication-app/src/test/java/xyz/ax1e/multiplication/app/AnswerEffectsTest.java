@@ -51,12 +51,26 @@ class AnswerEffectsTest {
           if (choice == Design.OCEAN) {
             DeskThemeManager.setColorMode(ColorMode.LIGHT);
             assertNotNull(root.lookup(".dive-cover"));
+            root.resize(1344, 732);
+            root.applyCss();
+            root.layout();
+            var surface = root.lookup(".dive-cover .glass-surface");
+            var opening = root.lookup(".dive-cover").lookupAll("*").stream()
+                .filter(ReefWindow.class::isInstance).findFirst().orElseThrow().getBoundsInParent();
+            assertFalse(surface.getClip().contains(opening.getCenterX(), opening.getCenterY()));
+            assertTrue(surface.getClip().contains(40, 40));
+            var strip = root.lookup(".dive-strip .glass-surface");
+            assertTrue(strip.getLayoutBounds().getHeight() > 0);
             var quiz = MultiplicationQuiz.create(Difficulty.EASY, 1);
             app.getProfile().setAnswerSoundsEnabled(false);
             app.startQuiz(quiz);
             root.applyCss();
             root.layout();
             assertNotNull(root.lookup("#questionPrompt"));
+            var backing = root.lookup("#quizCard > .glass-surface");
+            assertNotNull(backing);
+            assertTrue(backing.getOpacity() > 0 && backing.getOpacity() < 1);
+            assertEquals(1.0, root.lookup("#quizCard").getOpacity());
             String answer = "Ответ " + quiz.currentQuestion().correctAnswer() + ".";
             root.lookupAll(".choice-tile").stream().map(Button.class::cast)
                 .filter(b -> b.getAccessibleText().startsWith(answer)).findFirst().orElseThrow().fire();

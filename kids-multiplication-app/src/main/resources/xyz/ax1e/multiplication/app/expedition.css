@@ -1,3 +1,34 @@
+/* Локальная светло-мятная заливка при наведении/фокусе на кнопки верхней панели */
+.theme-jungle .header .icon-button:hover,
+.theme-jungle .header .icon-button:focused {
+  -fx-background-color: #D4EFEA;
+  -fx-background-radius: 10;
+}
+
+.theme-jungle .header .icon-button:hover .glyph,
+.theme-jungle .header .icon-button:focused .glyph {
+  -fx-stroke: -desk-ink;
+}
+
+.theme-jungle .header .icon-button:pressed,
+.theme-jungle .header .icon-button:armed {
+  -fx-background-color: derive(#D4EFEA, -12%);
+}
+
+.theme-jungle .header .icon-button:pressed .glyph,
+.theme-jungle .header .icon-button:armed .glyph {
+  -fx-stroke: -desk-ink;
+}
+
+/* Если кнопка в шапке обёрнута в glass-button */
+.theme-jungle .header .glass-button:hover .glass-surface,
+.theme-jungle .header .glass-button:focused .glass-surface {
+  -fx-background-color: #D4EFEA;
+  -fx-opacity: 1;
+}
+
+
+
 /* A field guide on paper: the cover is a double-page spread, the question a trail sign.
    Semantic inks let the same edition remain legible in Kids, Studio and their dark modes. */
 .field-kicker {

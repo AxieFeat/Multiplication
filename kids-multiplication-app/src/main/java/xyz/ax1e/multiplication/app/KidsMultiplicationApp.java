@@ -468,7 +468,8 @@ public final class KidsMultiplicationApp extends Application {
     toggle.setAccessibleText(title);
     toggle.setAccessibleHelp("Развернуть");
     toggle.getStyleClass().add("shop-disclosure");
-    var box = new VBox(8, toggle);
+    boolean oceanHome = design == Design.OCEAN && quiz == null;
+    var box = new VBox(8, oceanHome ? OceanPages.glassButton(toggle) : toggle);
     toggle.setOnAction(event -> {
       if (box.getChildren().size() == 1) box.getChildren().add(content.get());
       else {
@@ -573,6 +574,7 @@ public final class KidsMultiplicationApp extends Application {
       card = Ui.card(trail);
       card.setId("quizCard");
       card.getStyleClass().add("field-answers");
+      if (design == Design.OCEAN) OceanPages.addSurface(card);
       updateProgress = () -> trail.update(quiz);
     } else {
       var order = new CandyPages.Order(quiz);

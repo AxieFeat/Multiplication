@@ -10,7 +10,11 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Shape;
 import xyz.ax1e.multiplication.core.MultiplicationQuiz;
 
 import java.util.List;
@@ -32,6 +36,7 @@ final class OceanPages {
   static Node cover(Label summary, Button start) {
     var strip = Ui.card(Ui.label("В РЮКЗАКЕ", "field-kicker"), summary);
     strip.getStyleClass().add("dive-strip");
+    addSurface(strip);
     return Ui.column(12, logbook(false, "Тайна затонувшего сундука",
         "Садись в батискаф. Решай примеры и доберись до сокровища!", start), strip);
   }
@@ -47,10 +52,47 @@ final class OceanPages {
   private static VBox logbook(boolean finished, String title, String text, Node actions) {
     var heading = Ui.label(title, "dive-title");
     heading.setWrapText(true);
+    var window = new ReefWindow(finished);
     var book = Ui.card(Ui.label(finished ? "БОРТОВОЙ ЖУРНАЛ  ·  ИТОГИ" : "БОРТОВОЙ ЖУРНАЛ  ·  01",
-        "field-kicker"), heading, Ui.muted(text), new ReefWindow(finished), actions);
+        "field-kicker"), heading, Ui.muted(text), window, actions);
     book.setAlignment(Pos.CENTER);
     book.getStyleClass().add("dive-cover");
+    if (!finished) addSurface(book, window);
     return book;
+  }
+
+  static void addSurface(VBox card) {
+    addSurface(card, null);
+  }
+
+  // Only the backing layer is translucent. Text and controls retain full contrast.
+  private static void addSurface(VBox card, ReefWindow window) {
+    card.getStyleClass().add("glass-card");
+    var surface = new Region();
+    surface.getStyleClass().add("glass-surface");
+    surface.setMouseTransparent(true);
+    surface.setManaged(false);
+    card.getChildren().addFirst(surface);
+    Runnable layout = () -> {
+      surface.resize(card.getWidth(), card.getHeight());
+      if (window == null) return;
+      var bounds = window.getBoundsInParent();
+      var opening = new Rectangle(bounds.getMinX(), bounds.getMinY(),
+          bounds.getWidth(), bounds.getHeight());
+      opening.setArcWidth(40);
+      opening.setArcHeight(40);
+      surface.setClip(Shape.subtract(new Rectangle(card.getWidth(), card.getHeight()), opening));
+    };
+    card.layoutBoundsProperty().addListener((o, before, after) -> layout.run());
+    if (window != null) window.boundsInParentProperty().addListener(ignored -> layout.run());
+  }
+
+  static Node glassButton(Button toggle) {
+    var surface = new Region();
+    surface.setMouseTransparent(true);
+    surface.getStyleClass().add("glass-surface");
+    var wrapper = new StackPane(surface, toggle);
+    wrapper.getStyleClass().add("glass-button");
+    return wrapper;
   }
 }
