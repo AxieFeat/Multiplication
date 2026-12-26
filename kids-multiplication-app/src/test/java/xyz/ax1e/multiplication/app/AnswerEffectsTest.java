@@ -24,6 +24,8 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import xyz.ax1e.multiplication.core.PlayerProfile;
+import xyz.ax1e.multiplication.core.Difficulty;
+import xyz.ax1e.multiplication.core.MultiplicationQuiz;
 
 class AnswerEffectsTest {
   @Test
@@ -37,18 +39,39 @@ class AnswerEffectsTest {
         app.start(stage);
         DeskThemeManager.setColorMode(ColorMode.DARK);
         var root = app.getShell();
-        for (String design : new String[] {"Jungle", "Candy", "Jungle"}) {
+        for (Design choice : new Design[] {Design.JUNGLE, Design.OCEAN, Design.CANDY, Design.JUNGLE}) {
           root.applyCss();
           root.layout();
           ((Button) root.lookup("#toggleLook")).fire();
           Window.getWindows().stream()
               .flatMap(w -> w.getScene().getRoot().lookupAll(".button").stream())
               .filter(Button.class::isInstance).map(Button.class::cast)
-              .filter(b -> design.equals(b.getText())).findFirst().orElseThrow().fire();
+              .filter(b -> choice.label.equals(b.getText())).findFirst().orElseThrow().fire();
           assertTrue(DeskThemeManager.isDark());
-          assertEquals(design.equals("Jungle"), root.lookup(".field-cover") != null);
-          assertSame(design.equals("Jungle") ? JunglePages.THEME : CandyPages.THEME,
-              DeskThemeManager.getTheme());
+          if (choice == Design.OCEAN) {
+            DeskThemeManager.setColorMode(ColorMode.LIGHT);
+            assertNotNull(root.lookup(".dive-cover"));
+            var quiz = MultiplicationQuiz.create(Difficulty.EASY, 1);
+            app.getProfile().setAnswerSoundsEnabled(false);
+            app.startQuiz(quiz);
+            root.applyCss();
+            root.layout();
+            assertNotNull(root.lookup("#questionPrompt"));
+            String answer = "Ответ " + quiz.currentQuestion().correctAnswer() + ".";
+            root.lookupAll(".choice-tile").stream().map(Button.class::cast)
+                .filter(b -> b.getAccessibleText().startsWith(answer)).findFirst().orElseThrow().fire();
+            assertEquals(1, quiz.correctCount());
+            if (!Boolean.getBoolean("kidsmult.reduceMotion")) {
+              assertInstanceOf(Confetti.class, root.lookup("#answerConfetti"));
+            }
+            ((Button) root.lookup("#nextQuestion")).fire();
+            assertNotNull(root.lookup(".dive-cover"));
+            app.showStartScreen();
+            DeskThemeManager.setColorMode(ColorMode.DARK);
+          }
+          assertEquals(choice == Design.JUNGLE, root.lookup(".field-cover") != null);
+          assertEquals(choice == Design.OCEAN, root.lookup(".dive-cover") != null);
+          assertSame(choice.theme, DeskThemeManager.getTheme());
         }
         // Maximized 1920-wide desktop at 150% scaling, excluding the title bar.
         root.resize(1278, 647);
@@ -101,18 +124,17 @@ class AnswerEffectsTest {
   @Test
   void bothFountainsExpandIntoFreeSpaceWithoutCoveringTheCard() throws Exception {
     ensureJavaFx();
-    verifyFountains(false);
-    verifyFountains(true);
+    for (Design design : Design.values()) verifyFountains(design);
   }
 
-  private static void verifyFountains(boolean jungle) throws Exception {
+  private static void verifyFountains(Design design) throws Exception {
     onFx(() -> {
       var card = new Region();
       card.setId("quizCard");
       card.setMaxSize(900, 510);
       var host = new StackPane(card);
       host.setPadding(new Insets(0, 24, 0, 24));
-      var burst = new Confetti(host, jungle);
+      var burst = new Confetti(host, design);
       burst.prepare(card);
       var params = new SnapshotParameters();
       params.setFill(Color.TRANSPARENT);

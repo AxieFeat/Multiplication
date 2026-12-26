@@ -41,14 +41,10 @@ final class Confetti extends Pane {
   private final ObjectBinding<Color[]> colors =
       Bindings.createObjectBinding(Confetti::colors, DeskThemeManager.revisionProperty());
 
-  private final boolean jungle;
+  private final Design design;
 
-  Confetti(StackPane host) {
-    this(host, false);
-  }
-
-  Confetti(StackPane host, boolean jungle) {
-    this.jungle = jungle;
+  Confetti(StackPane host, Design design) {
+    this.design = design;
     this.host = host;
     viewport = host.lookup(".page-scroll");
     setMouseTransparent(true);
@@ -140,7 +136,7 @@ final class Confetti extends Pane {
     double extent = Math.sqrt(width * height);
     double size = Math.min(2.1, .53 + extent / 760);
     int count = Math.min(MAX_PER_SIDE, (int) Math.min(12 + .20 * extent, 10 + width * .58));
-    if (jungle) count = Math.min(90, count / 2 + 4);
+    if (design != Design.CANDY) count = Math.min(90, count / 2 + 4);
     double inset = Math.min(36 * size, height * .09);
     g.save();
     g.translate(side == 0 ? width : 0, height - inset);
@@ -148,10 +144,10 @@ final class Confetti extends Pane {
     var inks = colors.get();
     for (int i = 0; i < count; i++) {
       var piece = pieces[side * MAX_PER_SIDE + i];
-      piece.draw(g, i, inks[(i + 2 * side) % inks.length], time, width, height - 2 * inset, size, jungle);
+      piece.draw(g, i, inks[(i + 2 * side) % inks.length], time, width, height - 2 * inset, size, design);
     }
     // Stagger the fireworks so they open as the first shower starts falling.
-    int bursts = jungle || width < 70 ? 0 : Math.min(8, 1 + (int) (extent / 210));
+    int bursts = design != Design.CANDY || width < 70 ? 0 : Math.min(8, 1 + (int) (extent / 210));
     for (int i = 0; i < bursts; i++) {
       double start = .36 + .10 * side + i * 1.08 / Math.max(1, bursts - 1);
       double x = width * (.28 + .44 * ((i * 3 + 1 + side) % 5) / 4.0);
@@ -198,7 +194,7 @@ final class Confetti extends Pane {
 
   private record Piece(double delay, double rise, double reach, double scale, double phase, double spin) {
     void draw(GraphicsContext g, int index, Color color, double time, double span,
-              double height, double size, boolean jungle) {
+              double height, double size, Design design) {
       // A second volley launches from the outer corner and crosses the first fan.
       boolean second = index % 3 == 1;
       double age = time - delay - (second ? .32 : 0);
@@ -215,13 +211,19 @@ final class Confetti extends Pane {
       double opacity = Math.min(1, Math.min(age / .025, (1 - u) / .5));
       double s = size * scale;
       g.save();
-      if (jungle) {
+      if (design != Design.CANDY) {
         g.translate(x, y);
         g.rotate(Math.toDegrees(angle));
         g.setGlobalAlpha(.84 * opacity);
         double zoom = Math.min(s, span / 30);
-        g.scale(zoom, zoom * (.78 + .22 * Math.cos(angle)));
-        JungleArt.draw(g, DeskThemeManager.palette(), index % 7);
+        if (design == Design.OCEAN) {
+          double turn = Math.cos(angle * 1.6);
+          g.scale(zoom * (.16 + .84 * Math.abs(turn)), zoom);
+          OceanArt.doubloon(g, DeskThemeManager.palette(), turn > 0);
+        } else {
+          g.scale(zoom, zoom * (.78 + .22 * Math.cos(angle)));
+          JungleArt.draw(g, DeskThemeManager.palette(), index % 7);
+        }
         g.restore();
         return;
       }

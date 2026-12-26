@@ -18,12 +18,12 @@ final class AnswerEffects implements AutoCloseable {
   private final AnswerSounds sounds = new AnswerSounds();
   private final boolean reduceMotion = Boolean.getBoolean("kidsmult.reduceMotion");
   private Confetti burst;
-  private boolean jungle;
+  private Design design = Design.CANDY;
 
-  void setJungle(boolean jungle) {
+  void setDesign(Design design) {
     clear();
     burst = null;
-    this.jungle = jungle;
+    this.design = design;
   }
 
   AnswerEffects(StackPane host, PlayerProfile profile) {
@@ -53,7 +53,7 @@ final class AnswerEffects implements AutoCloseable {
 
   void prepare(Node card) {
     if (reduceMotion || !profile.confettiEnabled()) return;
-    if (burst == null) burst = new Confetti(host, jungle);
+    if (burst == null) burst = new Confetti(host, design);
     burst.prepare(card);
   }
 

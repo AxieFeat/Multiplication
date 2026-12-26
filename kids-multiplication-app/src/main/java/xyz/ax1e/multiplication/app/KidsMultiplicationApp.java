@@ -61,7 +61,7 @@ public final class KidsMultiplicationApp extends Application {
     CORRECT
   }
 
-  private boolean jungle;
+  private Design design = Design.CANDY;
   private Stage stage;
   private WorkspaceShell shell;
   private Button colorModeButton;
@@ -180,49 +180,55 @@ public final class KidsMultiplicationApp extends Application {
   private Button designButton() {
     var options = Ui.column(6);
     var menu = new Popover(options);
-    options.getChildren().addAll(
-        designOption(menu, "Candy", false), designOption(menu, "Jungle", true));
+    for (Design choice : Design.values()) {
+      options.getChildren().add(designOption(menu, choice));
+    }
 
     var button = Ui.iconButton("Выбрать дизайн", "toggleLook", Icons.SPARKLES, null);
     button.setOnAction(event -> menu.toggle(button));
     return button;
   }
 
-  private Button designOption(Popover menu, String name, boolean useJungle) {
-    boolean active = jungle == useJungle;
+  private Button designOption(Popover menu, Design choice) {
+    String name = choice.label;
+    boolean active = design == choice;
     var option = active
         ? Ui.primaryButton(name, Icons.CHECK, menu::hide)
         : Ui.button(name, () -> {
           menu.hide();
-          switchDesign(useJungle);
+          switchDesign(choice);
         });
     option.setAccessibleText(active ? name + ", текущий дизайн" : name);
     option.setMaxWidth(Double.MAX_VALUE);
     return option;
   }
 
-  private void switchDesign(boolean useJungle) {
+  private void switchDesign(Design choice) {
     var scene = stage.getScene();
     scene.getStylesheets().remove(designStylesheet());
-    jungle = useJungle;
-    answerEffects.setJungle(jungle);
-    DeskThemeManager.setTheme(jungle ? JunglePages.THEME : CandyPages.THEME);
+    design = choice;
+    answerEffects.setDesign(design);
+    DeskThemeManager.setTheme(design.theme);
     scene.getStylesheets().add(designStylesheet());
-    String title = jungle ? "Полевой атлас" : "Конфетная лавка";
+    String title = design.title;
     shell.setAppTitle(title);
+    shell.setFooterText(design == Design.OCEAN
+        ? "Клуб подводных исследователей  ·  Таблица умножения" : "Тренажёр таблицы умножения");
+    var mark = (StackPane) shell.lookup(".header-brand .brand-mark");
+    mark.getChildren().setAll(Icons.of(design == Design.OCEAN ? Icons.COMPASS : Icons.STAR));
     stage.setTitle(title + " · Таблица умножения");
-    shell.setMaxContentWidth(jungle ? 990 : CandyPages.WIDTH);
+    shell.setMaxContentWidth(design == Design.CANDY ? CandyPages.WIDTH : 990);
     if (quiz != null && quiz.isFinished()) showResultsScreen();
     else showStartScreen();
   }
 
   private String designStylesheet() {
     return Objects.requireNonNull(
-        getClass().getResource(jungle ? "expedition.css" : "candy.css")).toExternalForm();
+        getClass().getResource(design.css)).toExternalForm();
   }
 
   private void configureQuizHeader() {
-    shell.setDecorativeGridVisible(false);
+    shell.setDecorativeGridVisible(design == Design.OCEAN);
     if (!shell.getStyleClass().contains("playing")) shell.getStyleClass().add("playing");
     shell.getHeaderActions().getChildren().clear();
     var abortButton =
@@ -233,7 +239,7 @@ public final class KidsMultiplicationApp extends Application {
               boolean ok =
                   ModalDialog.confirm(
                       stage,
-                      jungle ? "Завершить поход?" : "Выйти из лавки?",
+                      design.exit,
                       "Текущий раунд ещё не закончен. Если выйти сейчас, очки за этот раунд не сохранятся.",
                       "Выйти в меню",
                       true);
@@ -404,12 +410,12 @@ public final class KidsMultiplicationApp extends Application {
         .selectedProperty()
         .addListener((o, a, val) -> showOnScreenKeyPad = val);
 
-    var startButton = Ui.primaryButton(jungle ? "Отправиться в поход" : "Открыть лавку", Icons.PLAY, launchMission);
+    var startButton = Ui.primaryButton(design.start, Icons.PLAY, launchMission);
     startButton.setId("startRound");
     startButton.getStyleClass().add("shop-action");
 
     var launchRow = new FlowPane(16, 8, keypadToggle,
-        Ui.primaryButton(jungle ? "Отправиться в поход" : "Открыть лавку", Icons.PLAY, launchMission));
+        Ui.primaryButton(design.start, Icons.PLAY, launchMission));
     launchRow.setAlignment(Pos.CENTER);
     var countSection = Ui.card(Ui.sectionTitle("Сколько примеров?"), countControl, launchRow);
 
@@ -443,7 +449,11 @@ public final class KidsMultiplicationApp extends Application {
     refreshUi[0].run();
 
     showPage(
-        jungle ? JunglePages.cover(summaryHint, startButton) : CandyPages.cover(summaryHint, startButton),
+        switch (design) {
+          case CANDY -> CandyPages.cover(summaryHint, startButton);
+          case JUNGLE -> JunglePages.cover(summaryHint, startButton);
+          case OCEAN -> OceanPages.cover(summaryHint, startButton);
+        },
         disclosure("showSetup", "Настроить игру",
             () -> Ui.column(12, modeSection, difficultySection, countSection)),
         disclosure("showProfile", "Мой уровень", this::buildHeroProfileCard));
@@ -558,8 +568,8 @@ public final class KidsMultiplicationApp extends Application {
     Question question = quiz.currentQuestion();
     VBox card;
     Runnable updateProgress;
-    if (jungle) {
-      var trail = new JunglePages.Trail(quiz);
+    if (design != Design.CANDY) {
+      var trail = new RoundTrail(quiz, design == Design.OCEAN);
       card = Ui.card(trail);
       card.setId("quizCard");
       card.getStyleClass().add("field-answers");
@@ -612,7 +622,7 @@ public final class KidsMultiplicationApp extends Application {
     for (int i = 0; i < options.size(); i++) {
       int value = options.get(i);
       var tile = SelectableTile.choice(Integer.toString(value), Integer.toString(i + 1), null);
-      if (!jungle) CandyPages.decorate(tile, i);
+      if (design == Design.CANDY) CandyPages.decorate(tile, i);
       tile.setAccessibleText("Ответ " + value + ". Клавиша " + (i + 1));
       if (options.size() == 8) tile.getStyleClass().add("small-choice");
       Runnable choose =
@@ -868,7 +878,11 @@ public final class KidsMultiplicationApp extends Application {
     actions.add(retrySame);
     actions.add(toMenu);
 
-    showPage(jungle ? JunglePages.result(quiz, actions) : CandyPages.result(quiz, actions),
+    showPage(switch (design) {
+          case CANDY -> CandyPages.result(quiz, actions);
+          case JUNGLE -> JunglePages.result(quiz, actions);
+          case OCEAN -> OceanPages.result(quiz, actions);
+        },
         disclosure("showReview", "Мои ответы", this::buildReviewCard),
         disclosure("showDetails", "Подробности и награды", () -> buildSessionDetails(newBadges)));
   }

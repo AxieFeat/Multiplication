@@ -18,7 +18,10 @@ final class TrailProgress extends Region {
   private List<AnswerRecord> answers = List.of();
   private int current;
 
-  TrailProgress(int length) {
+  private final boolean ocean;
+
+  TrailProgress(int length, boolean ocean) {
+    this.ocean = ocean;
     this.length = length;
     setMinWidth(0);
     setMinHeight(37);
@@ -67,7 +70,7 @@ final class TrailProgress extends Region {
     double previousX = 0, previousY = 0;
     for (int i = 0; i < length; i++) {
       double x = length == 1 ? w / 2 : pad + step * i;
-      double y = h * .55 + Math.sin(i * 1.37) * 5;
+      double y = h * .55 + (ocean ? 0 : Math.sin(i * 1.37) * 5);
       if (i > 0) {
         g.beginPath(); g.moveTo(previousX, previousY);
         g.bezierCurveTo(previousX + step / 2, previousY, x - step / 2, y, x, y); g.stroke();
@@ -77,11 +80,11 @@ final class TrailProgress extends Region {
     g.setLineDashes();
     for (int i = 0; i < length; i++) {
       double x = length == 1 ? w / 2 : pad + step * i;
-      double y = h * .55 + Math.sin(i * 1.37) * 5;
+      double y = h * .55 + (ocean ? 0 : Math.sin(i * 1.37) * 5);
       boolean answered = i < answers.size();
       boolean right = answered && answers.get(i).correct();
       Color edge = answered ? (right ? p.success() : p.warning())
-          : i == current ? p.success() : p.mutedInk();
+          : i == current ? (ocean ? p.accent() : p.success()) : p.mutedInk();
       g.setStroke(edge); g.setFill(answered ? edge : p.surfaceBg()); g.setLineWidth(i == current ? 2.4 : 1.3);
       g.fillOval(x - radius, y - radius, radius * 2, radius * 2);
       g.strokeOval(x - radius, y - radius, radius * 2, radius * 2);

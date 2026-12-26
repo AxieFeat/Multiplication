@@ -65,35 +65,4 @@ final class JunglePages {
     cover.getStyleClass().add("field-cover");
     return cover;
   }
-
-  static final class Trail extends VBox {
-    private final TrailProgress progress;
-    private final Label step = Ui.label("", "field-kicker");
-    private final int number;
-
-    Trail(MultiplicationQuiz quiz) {
-      super(4);
-      var question = quiz.currentQuestion();
-      number = question.number();
-      progress = new TrailProgress(quiz.totalQuestions());
-      var expression = Ui.label(question.prompt(), "math-expression");
-      expression.setId("questionPrompt");
-      getChildren().addAll(step, expression, progress);
-      getStyleClass().add("field-placard");
-      setAlignment(Pos.CENTER);
-      update(quiz);
-    }
-
-    void update(MultiplicationQuiz quiz) {
-      String extra = switch (quiz.mode()) {
-        case BOSS -> quiz.isBossDefeated() ? "Босс побеждён!"
-            : "Босс  " + quiz.bossCurrentHp() + " / " + quiz.bossMaxHp();
-        case BLITZ -> "Блиц  ·  Бонус за скорость";
-        default -> "";
-      };
-      step.setText("ПРИВАЛ  " + number + " / " + quiz.totalQuestions()
-          + (extra.isEmpty() ? "" : "  ·  " + extra));
-      progress.update(number - 1, quiz.answers());
-    }
-  }
 }
