@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import desk.ui.all.DeskKit;
 import desk.ui.theme.ColorMode;
+import desk.ui.theme.DeskThemeManager;
 import desk.ui.theme.kids.KidsTheme;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
@@ -13,16 +14,61 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import xyz.ax1e.multiplication.core.PlayerProfile;
 
 class AnswerEffectsTest {
+  @Test
+  void designMenuKeepsDarkModeAndSwitchesBothWays() throws Exception {
+    ensureJavaFx();
+    onFx(() -> {
+      Platform.setImplicitExit(false);
+      var stage = new Stage();
+      try {
+        var app = new KidsMultiplicationApp(new PlayerProfile(null));
+        app.start(stage);
+        DeskThemeManager.setColorMode(ColorMode.DARK);
+        var root = app.getShell();
+        for (String design : new String[] {"Jungle", "Candy", "Jungle"}) {
+          root.applyCss();
+          root.layout();
+          ((Button) root.lookup("#toggleLook")).fire();
+          Window.getWindows().stream()
+              .flatMap(w -> w.getScene().getRoot().lookupAll(".button").stream())
+              .filter(Button.class::isInstance).map(Button.class::cast)
+              .filter(b -> design.equals(b.getText())).findFirst().orElseThrow().fire();
+          assertTrue(DeskThemeManager.isDark());
+          assertEquals(design.equals("Jungle"), root.lookup(".field-cover") != null);
+          assertSame(design.equals("Jungle") ? JunglePages.THEME : CandyPages.THEME,
+              DeskThemeManager.getTheme());
+        }
+        // Maximized 1920-wide desktop at 150% scaling, excluding the title bar.
+        root.resize(1278, 647);
+        root.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("short-window"), true);
+        root.applyCss();
+        root.layout();
+        var profile = root.lookup("#showProfile");
+        var viewport = root.getPageScroll().lookup(".viewport");
+        assertTrue(profile.localToScene(profile.getLayoutBounds()).getMaxY()
+            <= viewport.localToScene(viewport.getLayoutBounds()).getMaxY());
+        ((Button) root.lookup("#startRound")).fire();
+        assertNotNull(root.lookup(".field-placard"));
+        assertNotNull(root.lookup("#questionPrompt"));
+      } finally {
+        stage.close();
+        DeskThemeManager.setColorMode(ColorMode.LIGHT);
+      }
+    });
+  }
+
   @Test
   void bothCuesAreQuietShortDistinctAndFadeToSilence() {
     byte[] correct = AnswerSounds.samples(true);
@@ -55,13 +101,18 @@ class AnswerEffectsTest {
   @Test
   void bothFountainsExpandIntoFreeSpaceWithoutCoveringTheCard() throws Exception {
     ensureJavaFx();
+    verifyFountains(false);
+    verifyFountains(true);
+  }
+
+  private static void verifyFountains(boolean jungle) throws Exception {
     onFx(() -> {
       var card = new Region();
       card.setId("quizCard");
       card.setMaxSize(900, 510);
       var host = new StackPane(card);
       host.setPadding(new Insets(0, 24, 0, 24));
-      var burst = new Confetti(host);
+      var burst = new Confetti(host, jungle);
       burst.prepare(card);
       var params = new SnapshotParameters();
       params.setFill(Color.TRANSPARENT);
