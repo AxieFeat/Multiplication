@@ -16,6 +16,7 @@ import desk.ui.control.input.RatingControl;
 import desk.ui.control.input.ToggleSwitch;
 import desk.ui.control.overlay.Drawer;
 import desk.ui.control.overlay.ModalDialog;
+import desk.ui.control.overlay.Popover;
 import desk.ui.core.Ui;
 import desk.ui.data.DataTable;
 import desk.ui.i18n.DeskI18n;
@@ -25,7 +26,6 @@ import desk.ui.layout.ResponsiveGrid;
 import desk.ui.layout.WorkspaceShell;
 import desk.ui.theme.ColorMode;
 import desk.ui.theme.DeskThemeManager;
-import desk.ui.theme.StudioTheme;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -61,6 +61,7 @@ public final class KidsMultiplicationApp extends Application {
     CORRECT
   }
 
+  private Design design = Design.CANDY;
   private Stage stage;
   private WorkspaceShell shell;
   private Button colorModeButton;
@@ -112,8 +113,7 @@ public final class KidsMultiplicationApp extends Application {
 
     var scene = new Scene(shell, 1080, 800);
     DeskKit.init(scene, CandyPages.THEME, ColorMode.LIGHT);
-    scene.getStylesheets().add(Objects.requireNonNull(
-        getClass().getResource("candy.css")).toExternalForm());
+    scene.getStylesheets().add(designStylesheet());
     var compact = javafx.css.PseudoClass.getPseudoClass("short-window");
     var laptop = javafx.css.PseudoClass.getPseudoClass("laptop");
     scene.heightProperty().addListener((o, old, h) -> {
@@ -172,27 +172,63 @@ public final class KidsMultiplicationApp extends Application {
             this::openPythagorasAndBadgesDrawer);
     pythagorasBtn.setId("openProgress");
 
-    var themeStyleBtn =
-        Ui.iconButton(
-            "Переключить детский / строгий стиль",
-            "toggleLook",
-            Icons.SPARKLES,
-            () -> {
-              boolean kids = DeskThemeManager.getTheme() == CandyPages.THEME;
-              DeskThemeManager.setTheme(kids ? StudioTheme.INSTANCE : CandyPages.THEME);
-              shell.showToast(
-                  kids ? "Включён строгий стиль" : "Включён детский стиль!",
-                  "",
-                  WorkspaceShell.ToastTone.INFO);
-            });
-
-    shell.getHeaderActions().getChildren().addAll(pythagorasBtn, themeStyleBtn);
+    shell.getHeaderActions().getChildren().addAll(pythagorasBtn, designButton());
     shell.getHeaderActions().getChildren().add(answerEffects.settingsButton(stage));
     shell.getHeaderActions().getChildren().add(colorModeButton);
   }
 
+  private Button designButton() {
+    var options = Ui.column(6);
+    var menu = new Popover(options);
+    for (Design choice : Design.values()) {
+      options.getChildren().add(designOption(menu, choice));
+    }
+
+    var button = Ui.iconButton("Выбрать дизайн", "toggleLook", Icons.SPARKLES, null);
+    button.setOnAction(event -> menu.toggle(button));
+    return button;
+  }
+
+  private Button designOption(Popover menu, Design choice) {
+    String name = choice.label;
+    boolean active = design == choice;
+    var option = active
+        ? Ui.primaryButton(name, Icons.CHECK, menu::hide)
+        : Ui.button(name, () -> {
+          menu.hide();
+          switchDesign(choice);
+        });
+    option.setAccessibleText(active ? name + ", текущий дизайн" : name);
+    option.setMaxWidth(Double.MAX_VALUE);
+    return option;
+  }
+
+  private void switchDesign(Design choice) {
+    var scene = stage.getScene();
+    scene.getStylesheets().remove(designStylesheet());
+    design = choice;
+    answerEffects.setDesign(design);
+    DeskThemeManager.setTheme(design.theme);
+    scene.getStylesheets().add(designStylesheet());
+    String title = design.title;
+    shell.setAppTitle(title);
+    shell.setFooterText(design == Design.OCEAN
+        ? "Клуб подводных исследователей  ·  Таблица умножения" : "Тренажёр таблицы умножения");
+    var mark = (StackPane) shell.lookup(".header-brand .brand-mark");
+    mark.getChildren().setAll(Icons.of(design == Design.OCEAN ? Icons.COMPASS : Icons.STAR));
+    stage.setTitle(title + " · Таблица умножения");
+    shell.setMaxContentWidth(design == Design.CANDY ? CandyPages.WIDTH : 990);
+    if (quiz != null && quiz.isFinished()) showResultsScreen();
+    else showStartScreen();
+  }
+
+  private String designStylesheet() {
+    return Objects.requireNonNull(
+        getClass().getResource(design.css)).toExternalForm();
+  }
+
   private void configureQuizHeader() {
-    shell.setDecorativeGridVisible(false);
+    shell.setDecorativeGridVisible(design == Design.OCEAN);
     if (!shell.getStyleClass().contains("playing")) shell.getStyleClass().add("playing");
     shell.getHeaderActions().getChildren().clear();
     var abortButton =
@@ -203,7 +239,7 @@ public final class KidsMultiplicationApp extends Application {
               boolean ok =
                   ModalDialog.confirm(
                       stage,
-                      "Выйти из лавки?",
+                      design.exit,
                       "Текущий раунд ещё не закончен. Если выйти сейчас, очки за этот раунд не сохранятся.",
                       "Выйти в меню",
                       true);
@@ -374,12 +410,12 @@ public final class KidsMultiplicationApp extends Application {
         .selectedProperty()
         .addListener((o, a, val) -> showOnScreenKeyPad = val);
 
-    var startButton = Ui.primaryButton("Открыть лавку", Icons.PLAY, launchMission);
+    var startButton = Ui.primaryButton(design.start, Icons.PLAY, launchMission);
     startButton.setId("startRound");
     startButton.getStyleClass().add("shop-action");
 
     var launchRow = new FlowPane(16, 8, keypadToggle,
-        Ui.primaryButton("Открыть лавку", Icons.PLAY, launchMission));
+        Ui.primaryButton(design.start, Icons.PLAY, launchMission));
     launchRow.setAlignment(Pos.CENTER);
     var countSection = Ui.card(Ui.sectionTitle("Сколько примеров?"), countControl, launchRow);
 
@@ -413,7 +449,11 @@ public final class KidsMultiplicationApp extends Application {
     refreshUi[0].run();
 
     showPage(
-        CandyPages.cover(summaryHint, startButton),
+        switch (design) {
+          case CANDY -> CandyPages.cover(summaryHint, startButton);
+          case JUNGLE -> JunglePages.cover(summaryHint, startButton);
+          case OCEAN -> OceanPages.cover(summaryHint, startButton);
+        },
         disclosure("showSetup", "Настроить игру",
             () -> Ui.column(12, modeSection, difficultySection, countSection)),
         disclosure("showProfile", "Мой уровень", this::buildHeroProfileCard));
@@ -428,7 +468,8 @@ public final class KidsMultiplicationApp extends Application {
     toggle.setAccessibleText(title);
     toggle.setAccessibleHelp("Развернуть");
     toggle.getStyleClass().add("shop-disclosure");
-    var box = new VBox(8, toggle);
+    boolean oceanHome = design == Design.OCEAN && quiz == null;
+    var box = new VBox(8, oceanHome ? OceanPages.glassButton(toggle) : toggle);
     toggle.setOnAction(event -> {
       if (box.getChildren().size() == 1) box.getChildren().add(content.get());
       else {
@@ -526,8 +567,21 @@ public final class KidsMultiplicationApp extends Application {
     questionStartedNanos = System.nanoTime();
 
     Question question = quiz.currentQuestion();
-    var order = new CandyPages.Order(quiz);
-    var card = CandyPages.card("quizCard");
+    VBox card;
+    Runnable updateProgress;
+    if (design != Design.CANDY) {
+      var trail = new RoundTrail(quiz, design == Design.OCEAN);
+      card = Ui.card(trail);
+      card.setId("quizCard");
+      card.getStyleClass().add("field-answers");
+      if (design == Design.OCEAN) OceanPages.addSurface(card);
+      updateProgress = () -> trail.update(quiz);
+    } else {
+      var order = new CandyPages.Order(quiz);
+      card = CandyPages.card("quizCard");
+      card.getChildren().add(order);
+      updateProgress = () -> order.answered(quiz);
+    }
 
     var feedbackBanner = new FeedbackBanner();
 
@@ -545,7 +599,7 @@ public final class KidsMultiplicationApp extends Application {
 
     Runnable onAfterAnswer =
         () -> {
-          order.answered(quiz);
+          updateProgress.run();
           nextButton.setVisible(true);
           activeAdvanceAction = nextButton::fire;
           Platform.runLater(() -> {
@@ -556,7 +610,7 @@ public final class KidsMultiplicationApp extends Application {
     var answers = question.type() == QuestionType.MULTIPLE_CHOICE
         ? buildMultipleChoiceGrid(question, feedbackBanner, onAfterAnswer)
         : buildTextInputPane(question, feedbackBanner, onAfterAnswer);
-    card.getChildren().addAll(order, answers, feedbackBanner, nextButton);
+    card.getChildren().addAll(answers, feedbackBanner, nextButton);
     showPage(card);
     answerEffects.prepare(card);
   }
@@ -570,7 +624,7 @@ public final class KidsMultiplicationApp extends Application {
     for (int i = 0; i < options.size(); i++) {
       int value = options.get(i);
       var tile = SelectableTile.choice(Integer.toString(value), Integer.toString(i + 1), null);
-      CandyPages.decorate(tile, i);
+      if (design == Design.CANDY) CandyPages.decorate(tile, i);
       tile.setAccessibleText("Ответ " + value + ". Клавиша " + (i + 1));
       if (options.size() == 8) tile.getStyleClass().add("small-choice");
       Runnable choose =
@@ -826,7 +880,11 @@ public final class KidsMultiplicationApp extends Application {
     actions.add(retrySame);
     actions.add(toMenu);
 
-    showPage(CandyPages.result(quiz, actions),
+    showPage(switch (design) {
+          case CANDY -> CandyPages.result(quiz, actions);
+          case JUNGLE -> JunglePages.result(quiz, actions);
+          case OCEAN -> OceanPages.result(quiz, actions);
+        },
         disclosure("showReview", "Мои ответы", this::buildReviewCard),
         disclosure("showDetails", "Подробности и награды", () -> buildSessionDetails(newBadges)));
   }

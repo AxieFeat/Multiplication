@@ -1,0 +1,117 @@
+/* Локальная светло-мятная заливка при наведении/фокусе на кнопки верхней панели */
+.theme-jungle .header .icon-button:hover,
+.theme-jungle .header .icon-button:focused {
+  -fx-background-color: #D4EFEA;
+  -fx-background-radius: 10;
+}
+
+.theme-jungle .header .icon-button:hover .glyph,
+.theme-jungle .header .icon-button:focused .glyph {
+  -fx-stroke: -desk-ink;
+}
+
+.theme-jungle .header .icon-button:pressed,
+.theme-jungle .header .icon-button:armed {
+  -fx-background-color: derive(#D4EFEA, -12%);
+}
+
+.theme-jungle .header .icon-button:pressed .glyph,
+.theme-jungle .header .icon-button:armed .glyph {
+  -fx-stroke: -desk-ink;
+}
+
+/* Если кнопка в шапке обёрнута в glass-button */
+.theme-jungle .header .glass-button:hover .glass-surface,
+.theme-jungle .header .glass-button:focused .glass-surface {
+  -fx-background-color: #D4EFEA;
+  -fx-opacity: 1;
+}
+
+
+
+/* A field guide on paper: the cover is a double-page spread, the question a trail sign.
+   Semantic inks let the same edition remain legible in Kids, Studio and their dark modes. */
+.field-kicker {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-text-fill: -desk-success-ink;
+  -fx-padding: 3 0;
+}
+.field-title {
+  -fx-font-size: 40px;
+  -fx-font-weight: bold;
+  -fx-text-fill: -desk-ink;
+  -fx-line-spacing: -3;
+}
+.field-cover {
+  -fx-padding: 25;
+  -fx-background-color: -desk-surface;
+  -fx-background-radius: 22;
+  -fx-border-color: -desk-rule;
+  -fx-border-radius: 22;
+}
+.field-cover .muted { -fx-font-size: 16px; -fx-text-fill: -desk-quiet; }
+.field-strip {
+  -fx-padding: 8 24;
+  -fx-background-color: -desk-success-wash;
+  -fx-background-radius: 18;
+  -fx-border-color: -desk-success-border;
+  -fx-border-radius: 18;
+}
+.root:short-window .field-strip { -fx-padding: 5 20; }
+.root:short-window .field-cover { -fx-padding: 14 25; }
+.field-line { -fx-font-size: 16px; -fx-text-fill: -desk-ink; }
+.field-placard {
+  -fx-padding: 13 24 16;
+  -fx-background-color: -desk-success-wash;
+  -fx-background-radius: 22;
+  -fx-border-radius: 22;
+  -fx-border-color: -desk-success-border;
+}
+.field-placard .math-expression { -fx-font-size: 56px; -fx-text-fill: -desk-ink; }
+.field-answers { -fx-padding: 22; -fx-spacing: 14; }
+.field-answers .button.choice-tile { -fx-min-height: 65; }
+.field-answers .button.choice-tile .selectable-tile-title { -fx-font-size: 26px; }
+.field-cover .button.primary { -fx-min-height: 44; -fx-font-size: 16px; }
+.mode-light .field-cover .button.primary { -fx-background-color: -desk-success-ink; }
+.mode-light .field-cover .button.primary:hover { -fx-background-color: derive(-desk-success-ink,-10%); }
+#showReport { -fx-padding: 10 18; }
+
+.theme-jungle.mode-light, .theme-jungle.mode-dark {
+  -desk-accent-top: derive(-desk-success-hover, 15%);
+  -desk-accent: -desk-success-hover;
+  -desk-accent-hover: derive(-desk-success-hover, -10%);
+  -desk-accent-pressed: derive(-desk-success-hover, -22%);
+  -desk-accent-border-solid: derive(-desk-success-hover, -30%);
+  -desk-accent-wash: -desk-success-wash;
+  -desk-accent-border: -desk-success-border;
+  -desk-accent-ink: -desk-success-ink;
+  -desk-focus-ring: -desk-success;
+}
+.theme-jungle .button.primary {
+  -fx-background-color: -desk-accent-border-solid,
+    linear-gradient(to bottom, -desk-accent-top, -desk-accent);
+}
+.theme-jungle .button.primary:hover {
+  -fx-background-color: -desk-accent-border-solid, -desk-accent-hover;
+}
+.theme-jungle .button.primary:pressed {
+  -fx-background-color: -desk-accent-border-solid, -desk-accent-pressed;
+}
+.header { -fx-background-color: linear-gradient(to right, derive(-desk-success-hover, 15%), -desk-success); }
+.mode-dark .header { -fx-background-color: derive(-desk-success-hover, -42%); }
+.header-brand .brand { -fx-text-fill: -desk-on-accent; -fx-font-size: 20px; }
+.header .icon-button .glyph { -fx-stroke: -desk-on-accent; }
+.header-brand .brand-mark .glyph {
+  -fx-fill: -desk-warning;
+  -fx-stroke: -desk-warning;
+  -fx-scale-x: 1.4;
+  -fx-scale-y: 1.4;
+}
+#nextQuestion {
+  -fx-background-color: derive(-desk-success-hover, -35%),
+    linear-gradient(to bottom, derive(-desk-success-hover, -8%), derive(-desk-success-hover, -22%));
+  -fx-text-fill: -desk-on-accent;
+}
+#nextQuestion:hover { -fx-background-color: derive(-desk-success-hover, -30%), -desk-success-hover; }
+#nextQuestion:pressed { -fx-background-color: derive(-desk-success-hover, -30%); }

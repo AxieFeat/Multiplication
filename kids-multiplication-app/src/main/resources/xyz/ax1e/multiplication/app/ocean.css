@@ -1,0 +1,103 @@
+/* Обычный режим тулбара (тёмно-синий/бирюзовый фон) */
+.theme-ocean .header .icon-button:hover,
+.theme-ocean .header .icon-button:focused {
+  -fx-background-color: rgba(130, 232, 255, 0.24);
+}
+
+.theme-ocean .header .icon-button:pressed,
+.theme-ocean .header .icon-button:armed {
+  -fx-background-color: rgba(130, 232, 255, 0.38);
+}
+
+/* Режим игры (.playing), где фон тулбара светлый (-desk-info-wash) */
+.theme-ocean.playing .header .icon-button:hover,
+.theme-ocean.playing .header .icon-button:focused {
+  -fx-background-color: rgba(64, 196, 232, 0.28);
+}
+
+.theme-ocean.playing .header .icon-button:pressed,
+.theme-ocean.playing .header .icon-button:armed {
+  -fx-background-color: rgba(64, 196, 232, 0.42);
+}
+
+
+
+
+
+
+.theme-ocean.mode-light, .theme-ocean.mode-dark {
+  -desk-accent-top: derive(-desk-info, -12%);
+  -desk-accent: derive(-desk-info, -24%);
+  -desk-accent-hover: derive(-desk-info, -16%);
+  -desk-accent-pressed: derive(-desk-info, -33%);
+  -desk-accent-border-solid: derive(-desk-info, -43%);
+  -desk-accent-wash: -desk-info-wash;
+  -desk-accent-border: -desk-info-border;
+  -desk-accent-ink: -desk-info-ink;
+  -desk-focus-ring: -desk-info;
+}
+
+.theme-ocean .header { -fx-background-color: -desk-accent; }
+.header-brand .brand { -fx-font-size: 20px; -fx-text-fill: -desk-on-accent; }
+.header .icon-button .glyph { -fx-stroke: -desk-on-accent; }
+.header-brand .brand-mark .glyph {
+  -fx-stroke: -desk-warning;
+  -fx-fill: -desk-on-accent;
+  -fx-scale-x: 1.45;
+  -fx-scale-y: 1.45;
+}
+.theme-ocean.playing .header { -fx-background-color: -desk-info-wash; }
+.playing .header-brand .brand { -fx-text-fill: -desk-ink; }
+.playing .header .icon-button .glyph { -fx-stroke: -desk-glyph; }
+.theme-ocean .workspace-footer { -fx-background-color: derive(-desk-info, -64%); }
+.workspace-footer .footer-name { -fx-text-fill: -desk-on-accent; }
+.dive-cover, .dive-strip, .field-placard {
+  -fx-background-color: -desk-surface;
+  -fx-background-radius: 22;
+  -fx-border-color: -desk-info-border;
+  -fx-border-radius: 22;
+  -fx-padding: 22 24;
+  -fx-spacing: 12;
+}
+.dive-title { -fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: -desk-ink; }
+.field-kicker { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -desk-info-ink; }
+.dive-strip { -fx-background-color: -desk-info-wash; -fx-padding: 16 24; -fx-spacing: 6; }
+.glass-card, .glass-button .button.shop-disclosure {
+  -fx-background-color: transparent;
+  -fx-effect: null;
+}
+.glass-surface {
+  -fx-background-color: -desk-info-wash;
+  -fx-background-radius: 21;
+  -fx-opacity: .86;
+}
+.dive-cover .glass-surface {
+  -fx-background-color: -desk-surface;
+  -fx-opacity: .9;
+}
+.glass-button .glass-surface { -fx-background-radius: 14; }
+.glass-button:hover .glass-surface { -fx-opacity: 1; }
+.button.shop-disclosure { -fx-background-color: -desk-info-wash; -fx-border-color: -desk-info-border; }
+.button.shop-disclosure:hover { -fx-background-color: -desk-surface; }
+.field-placard {
+  -fx-background-color: -desk-info-wash;
+  -fx-border-color: -desk-info;
+  -fx-border-width: 2;
+  -fx-padding: 13 24 16;
+  -fx-spacing: 4;
+}
+.field-placard .math-expression { -fx-font-size: 56px; -fx-text-fill: -desk-ink; }
+.field-answers { -fx-padding: 22; -fx-spacing: 14; }
+.field-answers.glass-card { -fx-border-color: -desk-info-border; -fx-border-radius: 21; }
+.field-answers > .glass-surface { -fx-opacity: .74; }
+.field-answers .button.choice-tile { -fx-min-height: 65; }
+.field-answers .button.choice-tile .selectable-tile-title { -fx-font-size: 26px; }
+.theme-ocean .button.primary {
+  -fx-background-color: -desk-accent-border-solid, -desk-accent;
+}
+.theme-ocean .button.primary:hover { -fx-background-color: -desk-accent-border-solid, -desk-accent-hover; }
+.theme-ocean .button.primary:pressed { -fx-background-color: -desk-accent-pressed; }
+.dive-cover .button.primary { -fx-font-size: 16px; }
+.root:laptop .dive-cover { -fx-padding: 12 24; -fx-spacing: 6; }
+.root:laptop .dive-strip { -fx-padding: 8 24; -fx-spacing: 2; }
+.root:short-window .dive-title { -fx-font-size: 30px; }
