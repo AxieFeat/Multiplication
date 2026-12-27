@@ -57,7 +57,7 @@ final class OceanPages {
         "field-kicker"), heading, Ui.muted(text), window, actions);
     book.setAlignment(Pos.CENTER);
     book.getStyleClass().add("dive-cover");
-    if (!finished) addSurface(book, window);
+    addSurface(book, window);
     return book;
   }
 
