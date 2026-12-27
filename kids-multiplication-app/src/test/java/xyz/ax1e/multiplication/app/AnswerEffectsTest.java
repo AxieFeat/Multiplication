@@ -109,6 +109,18 @@ class AnswerEffectsTest {
             assertNotNull(root.lookup(".dive-cover"));
             root.applyCss();
             root.layout();
+            var treasure = root.lookup(".dive-cover").lookupAll("*").stream()
+                .filter(ReefWindow.class::isInstance).findFirst().orElseThrow();
+            var bounds = treasure.getBoundsInParent();
+            var clip = root.lookup(".dive-cover .glass-surface").getClip();
+            assertFalse(clip.contains(bounds.getCenterX(), bounds.getCenterY()));
+            var params = new SnapshotParameters();
+            params.setFill(Color.TRANSPARENT);
+            var image = treasure.snapshot(params, null);
+            int midY = (int) image.getHeight() / 2;
+            var pixels = image.getPixelReader();
+            assertEquals(0, pixels.getArgb(30, midY) >>> 24);
+            assertEquals(255, pixels.getArgb((int) image.getWidth() / 2, midY) >>> 24);
             app.showStartScreen();
             DeskThemeManager.setColorMode(ColorMode.DARK);
           }
