@@ -15,6 +15,7 @@ import xyz.ax1e.multiplication.core.PlayerProfile;
 final class AnswerEffects implements AutoCloseable {
   private final StackPane host;
   private final PlayerProfile profile;
+  private final AnswerSounds interfaceSounds = new AnswerSounds();
   private final AnswerSounds sounds = new AnswerSounds();
   private final boolean reduceMotion = Boolean.getBoolean("kidsmult.reduceMotion");
   private Confetti burst;
@@ -31,8 +32,25 @@ final class AnswerEffects implements AutoCloseable {
     this.profile = profile;
   }
 
+  void play(UiCue cue) {
+    if (profile.interfaceSoundsEnabled()) interfaceSounds.play(cue);
+  }
+
+  void tapOn(Node... controls) {
+    for (Node control : controls) {
+      control.addEventFilter(javafx.event.ActionEvent.ACTION, event -> play(UiCue.tap(design)));
+    }
+  }
+
   Button settingsButton(Window owner) {
     return Ui.iconButton("Звук и конфетти", "answerEffects", Icons.SLIDERS, () -> {
+      play(UiCue.tap(design));
+      var uiSound = new ToggleSwitch("Звуки интерфейса и итогов", profile.interfaceSoundsEnabled());
+      uiSound.setOnAction(e -> {
+        profile.setInterfaceSoundsEnabled(uiSound.isSelected());
+        if (uiSound.isSelected()) play(UiCue.tap(design));
+        else interfaceSounds.stop();
+      });
       var sound = new ToggleSwitch("Звуки ответов", profile.answerSoundsEnabled());
       sound.setOnAction(e -> {
         profile.setAnswerSoundsEnabled(sound.isSelected());
@@ -45,11 +63,12 @@ final class AnswerEffects implements AutoCloseable {
         if (!confetti.isSelected()) clear();
       });
       var dialog = new ModalDialog<ButtonType>(owner, "Звук и конфетти");
-      dialog.setContent(Ui.column(12, sound, confetti));
+      dialog.setContent(Ui.column(12, sound, uiSound, confetti));
       var done = new ButtonType("Готово", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
       var pane = dialog.getDialogPane();
       pane.getButtonTypes().add(done);
       pane.lookupButton(done).setId("effectsDone");
+      tapOn(sound, confetti, pane.lookupButton(done));
       dialog.showAndWait();
     });
   }
@@ -78,6 +97,7 @@ final class AnswerEffects implements AutoCloseable {
   @Override
   public void close() {
     clear();
+    interfaceSounds.close();
     sounds.close();
   }
 }
