@@ -6,7 +6,8 @@ import desk.ui.all.DeskKit;
 import desk.ui.theme.ColorMode;
 import desk.ui.theme.DeskThemeManager;
 import desk.ui.theme.kids.KidsTheme;
-import java.util.Arrays;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -148,19 +149,41 @@ class AnswerEffectsTest {
   }
 
   @Test
-  void bothCuesAreQuietShortDistinctAndFadeToSilence() {
-    byte[] correct = AnswerSounds.samples(true);
-    byte[] retry = AnswerSounds.samples(false);
-    assertFalse(Arrays.equals(correct, retry));
-    for (var pcm : new byte[][] {correct, retry}) {
-      assertTrue(pcm.length > 22_050 * .25 && pcm.length < 22_050);
-      int peak = 0;
-      for (int i = 0; i < pcm.length; i += 2) {
-        int value = (short) ((pcm[i] & 255) | (pcm[i + 1] << 8));
-        peak = Math.max(peak, Math.abs(value));
-        if (i == 0 || i == pcm.length - 2) assertEquals(0, value);
+  void interfaceCuesUseBundledWavFiles() throws Exception {
+    assertEquals(UiCue.CHIME, UiCue.menu(Design.CANDY));
+    assertEquals(UiCue.DROP, UiCue.menu(Design.JUNGLE));
+    assertEquals(UiCue.METAL, UiCue.menu(Design.OCEAN));
+    assertEquals(UiCue.REGISTER, UiCue.result(Design.CANDY));
+    assertEquals(UiCue.HORN, UiCue.result(Design.JUNGLE));
+    assertEquals(UiCue.BELL, UiCue.result(Design.OCEAN));
+    for (var cue : UiCue.values()) {
+      try (var stream = cue.bundled()) {
+        assertEquals(16, stream.getFormat().getSampleSizeInBits());
+        assertEquals(stream.getFrameLength() * stream.getFormat().getFrameSize(),
+            stream.readAllBytes().length);
       }
-      assertTrue(peak > 1000 && peak <= 3600);
+    }
+  }
+
+  @Test
+  void personalWavOverridesOnlyItsCueAndInvalidFilesFallBack(
+      @org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+    var path = dir.resolve(UiCue.CLICK.file);
+    Files.createDirectories(path.getParent());
+    byte[] original;
+    try (var stream = UiCue.CLICK.open(dir)) {
+      original = stream.readAllBytes();
+    }
+    try (var source = UiCue.BELL.bundled()) {
+      javax.sound.sampled.AudioSystem.write(source, javax.sound.sampled.AudioFileFormat.Type.WAVE,
+          path.toFile());
+    }
+    try (var replacement = UiCue.CLICK.open(dir); var bell = UiCue.BELL.bundled()) {
+      assertArrayEquals(bell.readAllBytes(), replacement.readAllBytes());
+    }
+    Files.writeString(path, "invalid wav");
+    try (var fallback = UiCue.CLICK.open(dir)) {
+      assertArrayEquals(original, fallback.readAllBytes());
     }
   }
 

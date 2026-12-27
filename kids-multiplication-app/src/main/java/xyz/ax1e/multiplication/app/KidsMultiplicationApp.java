@@ -109,6 +109,7 @@ public final class KidsMultiplicationApp extends Application {
     colorModeButton = shell.addColorModeToggle();
 
     answerEffects = new AnswerEffects(shell.overlayRoot(), profile);
+    colorModeButton.addEventFilter(javafx.event.ActionEvent.ACTION, e -> answerEffects.play(UiCue.LAMP));
     primaryStage.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, e -> answerEffects.close());
 
     var scene = new Scene(shell, 1080, 800);
@@ -173,6 +174,7 @@ public final class KidsMultiplicationApp extends Application {
         Ui.buttonWithIcon("Моя таблица", Icons.GRID,
             this::openPythagorasAndBadgesDrawer);
     pythagorasBtn.setId("openProgress");
+    answerEffects.tapOn(pythagorasBtn);
 
     shell.getHeaderActions().getChildren().addAll(pythagorasBtn, designButton());
     shell.getHeaderActions().getChildren().add(answerEffects.settingsButton(stage));
@@ -187,6 +189,7 @@ public final class KidsMultiplicationApp extends Application {
     }
 
     var button = Ui.iconButton("Выбрать дизайн", "toggleLook", Icons.SPARKLES, null);
+    answerEffects.tapOn(button);
     button.setOnAction(event -> menu.toggle(button));
     return button;
   }
@@ -201,6 +204,7 @@ public final class KidsMultiplicationApp extends Application {
           switchDesign(choice);
         });
     option.setAccessibleText(active ? name + ", текущий дизайн" : name);
+    answerEffects.tapOn(option);
     option.setMaxWidth(Double.MAX_VALUE);
     return option;
   }
@@ -247,6 +251,7 @@ public final class KidsMultiplicationApp extends Application {
                       true);
               if (ok) showStartScreen();
             });
+    abortButton.addEventFilter(javafx.event.ActionEvent.ACTION, e -> answerEffects.play(UiCue.menu(design)));
     shell.getHeaderActions().getChildren().add(abortButton);
     shell.getHeaderActions().getChildren().add(answerEffects.settingsButton(stage));
     shell.getHeaderActions().getChildren().add(colorModeButton);
@@ -421,6 +426,9 @@ public final class KidsMultiplicationApp extends Application {
     launchRow.setAlignment(Pos.CENTER);
     var countSection = Ui.card(Ui.sectionTitle("Сколько примеров?"), countControl, launchRow);
 
+    // Keep the factor chips outside these action filters, including when rebuilt.
+    answerEffects.tapOn(modeGrid, difficultyGrid, countControl, launchRow, startButton);
+
     refreshUi[0] =
         () -> {
           modeTiles.forEach(
@@ -472,6 +480,7 @@ public final class KidsMultiplicationApp extends Application {
     toggle.getStyleClass().add("shop-disclosure");
     boolean oceanHome = design == Design.OCEAN && quiz == null;
     var box = new VBox(8, oceanHome ? OceanPages.glassButton(toggle) : toggle);
+    answerEffects.tapOn(toggle);
     toggle.setOnAction(event -> {
       if (box.getChildren().size() == 1) box.getChildren().add(content.get());
       else {
@@ -855,7 +864,8 @@ public final class KidsMultiplicationApp extends Application {
     activeAdvanceAction = null;
     activeShortcutActions.clear();
 
-    if (sessionBadges == null) sessionBadges = profile.recordSession(quiz);
+    boolean firstVisit = sessionBadges == null;
+    if (firstVisit) sessionBadges = profile.recordSession(quiz);
     List<Achievement> newBadges = sessionBadges;
 
     configureIdleHeader();
@@ -883,10 +893,13 @@ public final class KidsMultiplicationApp extends Application {
               "Повторить сложные (" + mistakes.size() + ")",
               Icons.PLAY,
               () -> startQuiz(MultiplicationQuiz.fromMistakes(quiz.difficulty(), quiz.mode(), mistakes)));
+      answerEffects.tapOn(retryMistakes);
       actions.add(retryMistakes);
     } else {
       retrySame.getStyleClass().add("primary");
     }
+    answerEffects.tapOn(retrySame);
+    toMenu.addEventFilter(javafx.event.ActionEvent.ACTION, e -> answerEffects.play(UiCue.menu(design)));
     actions.add(retrySame);
     actions.add(toMenu);
 
@@ -897,6 +910,7 @@ public final class KidsMultiplicationApp extends Application {
         },
         disclosure("showReview", "Мои ответы", this::buildReviewCard),
         disclosure("showDetails", "Подробности и награды", () -> buildSessionDetails(newBadges)));
+    if (firstVisit) answerEffects.play(UiCue.result(design));
   }
 
   private Node buildSessionDetails(List<Achievement> newBadges) {
