@@ -16,13 +16,16 @@ class MultiplicationCoreTest {
     var path = temp.resolve("profile.properties");
     var profile = new PlayerProfile(path);
     assertTrue(profile.answerSoundsEnabled());
+    assertTrue(profile.interfaceSoundsEnabled());
     assertTrue(profile.confettiEnabled());
     profile.setAnswerSoundsEnabled(false);
+    profile.setInterfaceSoundsEnabled(false);
     profile.setConfettiEnabled(false);
     profile.resetProgress();
     var restored = new PlayerProfile(path);
     restored.load();
     assertFalse(restored.answerSoundsEnabled());
+    assertFalse(restored.interfaceSoundsEnabled());
     assertFalse(restored.confettiEnabled());
   }
 
