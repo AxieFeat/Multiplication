@@ -63,6 +63,8 @@ public final class PlayerProfile {
   }
 
   private final Path storagePath;
+  private boolean answerSoundsEnabled = true;
+  private boolean confettiEnabled = true;
   private int totalXp;
   private int bestStreak;
   private int completedSessions;
@@ -130,6 +132,24 @@ public final class PlayerProfile {
     if (condition && unlocked.add(ach)) {
       newlyUnlocked.add(ach);
     }
+  }
+
+  public boolean answerSoundsEnabled() {
+    return answerSoundsEnabled;
+  }
+
+  public void setAnswerSoundsEnabled(boolean enabled) {
+    answerSoundsEnabled = enabled;
+    save();
+  }
+
+  public boolean confettiEnabled() {
+    return confettiEnabled;
+  }
+
+  public void setConfettiEnabled(boolean enabled) {
+    confettiEnabled = enabled;
+    save();
   }
 
   public int totalXp() {
@@ -211,6 +231,8 @@ public final class PlayerProfile {
     var props = new Properties();
     try (InputStream in = Files.newInputStream(storagePath)) {
       props.load(in);
+      answerSoundsEnabled = Boolean.parseBoolean(props.getProperty("answerSounds", "true"));
+      confettiEnabled = Boolean.parseBoolean(props.getProperty("confetti", "true"));
       totalXp = parseInt(props.getProperty("xp"), 0);
       bestStreak = parseInt(props.getProperty("bestStreak"), 0);
       completedSessions = parseInt(props.getProperty("sessions"), 0);
@@ -239,6 +261,8 @@ public final class PlayerProfile {
   public void save() {
     if (storagePath == null) return;
     var props = new Properties();
+    props.setProperty("answerSounds", Boolean.toString(answerSoundsEnabled));
+    props.setProperty("confetti", Boolean.toString(confettiEnabled));
     props.setProperty("xp", Integer.toString(totalXp));
     props.setProperty("bestStreak", Integer.toString(bestStreak));
     props.setProperty("sessions", Integer.toString(completedSessions));

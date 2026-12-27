@@ -61,11 +61,11 @@ val installerType = providers.gradleProperty("installerType").orElse(
 
 /**
  * Minimal JDK modules required by KidsMultiplication + DeskUI + JavaFX 21 (controls/graphics/base).
- * Excludes java.desktop, java.xml, java.sql, java.management, jdk.compiler, etc. to keep
- * disk footprint (~65 MB uncompressed / ~27 MB zip) and RAM usage (~90-140 MB) minimal.
+ * java.desktop supplies javax.sound.sampled for the short, optional answer cues.
  */
 val minimalJdkModules = listOf(
     "java.base",
+    "java.desktop",
     "java.logging",
     "jdk.unsupported"
 )

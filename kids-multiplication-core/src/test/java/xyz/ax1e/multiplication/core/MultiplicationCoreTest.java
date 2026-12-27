@@ -12,6 +12,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class MultiplicationCoreTest {
 
   @Test
+  void sensoryPreferencesSurviveReloadAndProgressReset(@TempDir Path temp) {
+    var path = temp.resolve("profile.properties");
+    var profile = new PlayerProfile(path);
+    assertTrue(profile.answerSoundsEnabled());
+    assertTrue(profile.confettiEnabled());
+    profile.setAnswerSoundsEnabled(false);
+    profile.setConfettiEnabled(false);
+    profile.resetProgress();
+    var restored = new PlayerProfile(path);
+    restored.load();
+    assertFalse(restored.answerSoundsEnabled());
+    assertFalse(restored.confettiEnabled());
+  }
+
+  @Test
   void quizGeneratesDistinctPlausibleOptionsAndBothQuestionTypes() {
     // 1. EASY: always 4 options
     var easyQuiz =
