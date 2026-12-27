@@ -113,6 +113,8 @@ public final class KidsMultiplicationApp extends Application {
 
     var scene = new Scene(shell, 1080, 800);
     DeskKit.init(scene, CandyPages.THEME, ColorMode.LIGHT);
+    scene.getStylesheets().add(Objects.requireNonNull(
+        getClass().getResource("actions.css")).toExternalForm());
     scene.getStylesheets().add(designStylesheet());
     var compact = javafx.css.PseudoClass.getPseudoClass("short-window");
     var laptop = javafx.css.PseudoClass.getPseudoClass("laptop");

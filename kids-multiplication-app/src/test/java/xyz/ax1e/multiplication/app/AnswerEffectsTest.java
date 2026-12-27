@@ -48,6 +48,27 @@ class AnswerEffectsTest {
               .filter(Button.class::isInstance).map(Button.class::cast)
               .filter(b -> choice.label.equals(b.getText())).findFirst().orElseThrow().fire();
           assertTrue(DeskThemeManager.isDark());
+          var check = new FutureTask<Void>(() -> {
+            var done = (Button) root.lookup("#effectsDone");
+            try {
+              checkRaisedButton(done, choice);
+            } finally {
+              done.fire();
+            }
+          }, null);
+          Platform.runLater(check);
+          ((Button) root.lookup("#answerEffects")).fire();
+          assertDoesNotThrow(() -> { check.get(); });
+          if (choice == Design.JUNGLE) checkRaisedButton((Button) root.lookup("#startRound"), choice);
+          if (choice != Design.CANDY) {
+            var button = (Button) root.lookup("#toggleLook");
+            var hover = javafx.css.PseudoClass.getPseudoClass("hover");
+            button.pseudoClassStateChanged(hover, true);
+            root.applyCss();
+            var expected = choice == Design.JUNGLE ? Color.rgb(201, 237, 232) : Color.rgb(157, 235, 248);
+            assertEquals(expected, button.getBackground().getFills().getLast().getFill());
+            button.pseudoClassStateChanged(hover, false);
+          }
           if (choice == Design.OCEAN) {
             DeskThemeManager.setColorMode(ColorMode.LIGHT);
             assertNotNull(root.lookup(".dive-cover"));
@@ -80,6 +101,8 @@ class AnswerEffectsTest {
             }
             ((Button) root.lookup("#nextQuestion")).fire();
             assertNotNull(root.lookup(".dive-cover"));
+            root.applyCss();
+            root.layout();
             app.showStartScreen();
             DeskThemeManager.setColorMode(ColorMode.DARK);
           }
@@ -121,6 +144,25 @@ class AnswerEffectsTest {
       }
       assertTrue(peak > 1000 && peak <= 3600);
     }
+  }
+
+  private static void checkRaisedButton(Button button, Design design) {
+    button.applyCss();
+    var fills = button.getBackground().getFills();
+    assertEquals(4.0, fills.getLast().getInsets().getBottom());
+    var face = (Color) fills.getLast().getFill();
+    assertTrue(((Color) fills.getFirst().getFill()).getBrightness() < face.getBrightness());
+    assertTrue(switch (design) {
+      case CANDY -> face.getRed() > face.getBlue();
+      case JUNGLE -> face.getGreen() > face.getBlue();
+      case OCEAN -> face.getBlue() > face.getRed() && face.getBlue() > face.getGreen();
+    });
+    var hover = javafx.css.PseudoClass.getPseudoClass("hover");
+    button.pseudoClassStateChanged(hover, true);
+    button.applyCss();
+    var hovered = (Color) button.getBackground().getFills().getLast().getFill();
+    assertTrue(hovered.getBrightness() < face.getBrightness());
+    button.pseudoClassStateChanged(hover, false);
   }
 
   private static void ensureJavaFx() throws InterruptedException {

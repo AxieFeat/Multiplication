@@ -95,21 +95,68 @@ final class ReefWindow extends Region {
       double d = (3 + 2.1 * (i % 3)) * s; g.strokeOval(x, y, d, d);
     }
     if (foundTreasure) {
-      // A brass-bound chest resting on the reef, distinct from the cabin at launch.
-      g.save(); g.translate(w * .52, h * .63); g.scale(s, s); g.rotate(-5);
-      g.setFill(ink); g.fillRoundRect(-51, -30, 101, 57, 14, 14);
-      g.setFill(coral); g.fillRoundRect(-48, -27, 95, 51, 10, 10);
-      g.setFill(sun); g.fillRect(-32, -26, 10, 50); g.fillRect(21, -26, 10, 50);
-      g.setFill(ink); g.fillRect(-47, -6, 94, 4); g.fillRoundRect(-8, -8, 17, 18, 5, 5);
-      g.setFill(sand); g.fillOval(-2, -3, 5, 5);
-      for (int i = 0; i < 3; i++) {
-        g.setStroke(sand); g.setLineWidth(2); double x = -26 + 28 * i, y = -42 - 7 * (i % 2);
-        g.strokeLine(x - 4, y, x + 4, y); g.strokeLine(x, y - 4, x, y + 4);
-      }
-      g.restore();
+      chest(g, w, h, p.warning());
     } else {
       submarine(g, center, h * .62, s, sun, sand, waterline.interpolate(deep, .5), ink);
     }
+    g.restore();
+  }
+
+  private static void chest(GraphicsContext g, double width, double height, Color amber) {
+    double scale = Math.min(width / 470, height / 330);
+    g.save();
+    g.translate(width / 2, height / 2);
+    g.scale(scale, scale);
+    g.translate(-216, -140);
+
+    Color wood = amber.deriveColor(-10, .53, .68, 1);
+    Color shadow = wood.deriveColor(0, 1, .76, 1);
+    Color gold = amber.deriveColor(-3, .65, 1.08, 1);
+    Color gleam = gold.deriveColor(0, .44, 1.1, 1);
+    Color edge = wood.deriveColor(0, .27, .22, 1);
+    g.setLineWidth(5.5);
+    g.setLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+    g.setStroke(edge);
+
+    // Rounded lid and wooden panels under the brass frame.
+    g.setFill(shadow);
+    part(g, "M6 262 V84 Q7 35 33 9 H399 Q425 35 426 84 V262Z");
+    g.setFill(wood);
+    g.fillRoundRect(17, 17, 398, 43, 90, 38);
+    g.fillRoundRect(18, 148, 396, 83, 95, 70);
+    g.setFill(gold);
+    part(g, "M0 102 V74 Q0 30 20 1 H52 Q38 14 38 78 H394 Q394 14 380 1 H412 Q432 30 432 74 V102Z");
+    part(g, "M6 128 H37 V250 H395 V128 H426 V276 H6Z");
+    part(g, "M0 106 H432 V146 H395 V128 H37 V146 H0Z");
+    g.setFill(gleam);
+    g.fillRoundRect(12, 13, 22, 8, 6, 6);
+    g.fillRoundRect(398, 13, 22, 8, 6, 6);
+    for (int x : new int[] {116, 316}) {
+      g.save();
+      g.translate(x, 0);
+      g.setFill(gold);
+      part(g, "M-13 260 V67 Q-13 18 -5 0 H21 Q13 16 13 67 V260Z");
+      g.setFill(gleam);
+      g.fillRoundRect(-6, 5, 19, 8, 5, 5);
+      g.setFill(amber);
+      for (int y : new int[] {73, 105, 247}) {
+        g.fillRoundRect(-16, y, 32, 29, 4, 4);
+        g.strokeRoundRect(-16, y, 32, 29, 4, 4);
+      }
+      g.restore();
+    }
+    for (int x : new int[] {0, 394}) {
+      g.setFill(gold);
+      g.fillRect(x, 238, 38, 42);
+      g.strokeRect(x, 238, 38, 42);
+    }
+    g.setFill(amber);
+    part(g, "M191 74 H241 V115 Q241 137 216 137 Q191 137 191 115Z");
+    g.setFill(gleam);
+    g.fillRoundRect(196, 78, 40, 6, 4, 4);
+    g.setFill(shadow);
+    g.fillOval(209, 91, 14, 14);
+    g.fillRoundRect(211, 100, 10, 18, 5, 5);
     g.restore();
   }
 

@@ -1,29 +1,23 @@
-/* Обычный режим тулбара (тёмно-синий/бирюзовый фон) */
+.theme-ocean {
+  -desk-toolbar-hover: rgb(157, 235, 248);
+  -desk-toolbar-hover-ink: -desk-ink;
+}
+.theme-ocean.mode-dark { -desk-toolbar-hover-ink: -desk-workspace; }
+
 .theme-ocean .header .icon-button:hover,
 .theme-ocean .header .icon-button:focused {
-  -fx-background-color: rgba(130, 232, 255, 0.24);
+  -fx-background-color: -desk-toolbar-hover;
+  -fx-background-radius: 10;
 }
-
 .theme-ocean .header .icon-button:pressed,
 .theme-ocean .header .icon-button:armed {
-  -fx-background-color: rgba(130, 232, 255, 0.38);
+  -fx-background-color: derive(-desk-toolbar-hover, -12%);
 }
-
-/* Режим игры (.playing), где фон тулбара светлый (-desk-info-wash) */
-.theme-ocean.playing .header .icon-button:hover,
-.theme-ocean.playing .header .icon-button:focused {
-  -fx-background-color: rgba(64, 196, 232, 0.28);
+.theme-ocean .header .icon-button:hover .glyph,
+.theme-ocean .header .icon-button:focused .glyph,
+.theme-ocean .header .icon-button:armed .glyph {
+  -fx-stroke: -desk-toolbar-hover-ink;
 }
-
-.theme-ocean.playing .header .icon-button:pressed,
-.theme-ocean.playing .header .icon-button:armed {
-  -fx-background-color: rgba(64, 196, 232, 0.42);
-}
-
-
-
-
-
 
 .theme-ocean.mode-light, .theme-ocean.mode-dark {
   -desk-accent-top: derive(-desk-info, -12%);

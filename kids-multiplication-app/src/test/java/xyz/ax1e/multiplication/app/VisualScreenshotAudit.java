@@ -170,6 +170,20 @@ class VisualScreenshotAudit {
     runOnFxAndWait(() -> {
       var shell = appHolder[0].getShell();
       ((Button) shell.lookup("#showSetup")).fire();
+      shell.applyCss();
+      var selected = (Button) shell.lookup(".selectable-tile:selected");
+      var normal = shell.lookupAll(".selectable-tile").stream()
+          .filter(tile -> !tile.getPseudoClassStates().contains(
+              javafx.css.PseudoClass.getPseudoClass("selected")))
+          .map(Button.class::cast).findFirst().orElseThrow();
+      assertNull(selected.getEffect());
+      var regular = normal.getBackground().getFills();
+      var highlighted = selected.getBackground().getFills();
+      assertEquals(regular.size(), highlighted.size());
+      for (int i = 0; i < regular.size(); i++) {
+        assertEquals(regular.get(i).getInsets(), highlighted.get(i).getInsets());
+        assertEquals(regular.get(i).getRadii(), highlighted.get(i).getRadii());
+      }
       shell.getPageScroll().setVvalue(1.0);
     }, error);
     pause(200);

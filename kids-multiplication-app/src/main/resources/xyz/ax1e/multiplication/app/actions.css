@@ -1,0 +1,36 @@
+.theme-candy #effectsDone {
+  -desk-action-face: -desk-selection-frame;
+  -desk-action-edge: derive(-desk-action-face, -20%);
+}
+.theme-ocean #effectsDone {
+  -desk-action-face: -desk-accent;
+  -desk-action-edge: -desk-accent-border-solid;
+}
+.theme-jungle #effectsDone, .theme-jungle #startRound {
+  -desk-action-face: -desk-success-hover;
+  -desk-action-edge: derive(-desk-action-face, -30%);
+}
+.theme-jungle.mode-light #startRound {
+  -desk-action-face: -desk-success-ink;
+}
+.theme-jungle #startRound {
+  -fx-min-height: 50;
+  -fx-min-width: 212;
+  -fx-font-size: 17px;
+}
+.theme-jungle:short-window #startRound { -fx-min-height: 44; }
+
+#effectsDone, .theme-jungle #startRound {
+  -fx-background-color: -desk-action-edge, -desk-action-face;
+  -fx-background-insets: 0, 0 0 4 0;
+  -fx-background-radius: 14, 14;
+  -fx-border-width: 0;
+  -fx-text-fill: -desk-on-accent;
+}
+#effectsDone:hover, .theme-jungle #startRound:hover {
+  -fx-background-color: -desk-action-edge, derive(-desk-action-face, -12%);
+}
+#effectsDone:pressed, .theme-jungle #startRound:pressed {
+  -fx-background-color: -desk-action-edge, derive(-desk-action-face, -18%);
+  -fx-background-insets: 0, 0 0 2 0;
+}

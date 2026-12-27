@@ -1,33 +1,23 @@
-/* Локальная светло-мятная заливка при наведении/фокусе на кнопки верхней панели */
+.theme-jungle {
+  -desk-toolbar-hover: rgb(201, 237, 232);
+  -desk-toolbar-hover-ink: -desk-ink;
+}
+.theme-jungle.mode-dark { -desk-toolbar-hover-ink: -desk-workspace; }
+
 .theme-jungle .header .icon-button:hover,
 .theme-jungle .header .icon-button:focused {
-  -fx-background-color: #D4EFEA;
+  -fx-background-color: -desk-toolbar-hover;
   -fx-background-radius: 10;
 }
-
-.theme-jungle .header .icon-button:hover .glyph,
-.theme-jungle .header .icon-button:focused .glyph {
-  -fx-stroke: -desk-ink;
-}
-
 .theme-jungle .header .icon-button:pressed,
 .theme-jungle .header .icon-button:armed {
-  -fx-background-color: derive(#D4EFEA, -12%);
+  -fx-background-color: derive(-desk-toolbar-hover, -12%);
 }
-
-.theme-jungle .header .icon-button:pressed .glyph,
+.theme-jungle .header .icon-button:hover .glyph,
+.theme-jungle .header .icon-button:focused .glyph,
 .theme-jungle .header .icon-button:armed .glyph {
-  -fx-stroke: -desk-ink;
+  -fx-stroke: -desk-toolbar-hover-ink;
 }
-
-/* Если кнопка в шапке обёрнута в glass-button */
-.theme-jungle .header .glass-button:hover .glass-surface,
-.theme-jungle .header .glass-button:focused .glass-surface {
-  -fx-background-color: #D4EFEA;
-  -fx-opacity: 1;
-}
-
-
 
 /* A field guide on paper: the cover is a double-page spread, the question a trail sign.
    Semantic inks let the same edition remain legible in Kids, Studio and their dark modes. */
@@ -73,8 +63,6 @@
 .field-answers .button.choice-tile { -fx-min-height: 65; }
 .field-answers .button.choice-tile .selectable-tile-title { -fx-font-size: 26px; }
 .field-cover .button.primary { -fx-min-height: 44; -fx-font-size: 16px; }
-.mode-light .field-cover .button.primary { -fx-background-color: -desk-success-ink; }
-.mode-light .field-cover .button.primary:hover { -fx-background-color: derive(-desk-success-ink,-10%); }
 #showReport { -fx-padding: 10 18; }
 
 .theme-jungle.mode-light, .theme-jungle.mode-dark {
