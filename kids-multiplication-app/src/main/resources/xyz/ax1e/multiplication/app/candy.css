@@ -147,11 +147,20 @@
 }
 
 /* Выбранные карточки «Как играем?» / «Числа и сложность» */
-.button.selectable-tile:selected,
-.button.selectable-tile:selected:hover {
-  -fx-background-color: #e04f7a, #fde8ef;
-  -fx-background-insets: 0, 1.5;
-  -fx-background-radius: 10, 8.5;
+.theme-candy {
+  -desk-selection-frame: rgb(224, 79, 122);
+  -desk-selection-fill: rgb(255, 240, 244);
+}
+.theme-candy.mode-dark {
+  -desk-selection-fill: -desk-danger-wash;
+}
+.theme-candy .button.selectable-tile:selected,
+.theme-candy .button.selectable-tile:selected:hover,
+.theme-candy .button.selectable-tile:selected:focused {
+  -fx-background-color: -desk-selection-frame, -desk-selection-fill;
+  -fx-background-insets: 0, 2 2 5 2;
+  -fx-background-radius: 17, 15;
+  -fx-effect: null;
 }
 
 /* Кнопки таблиц ×2..×9 */
@@ -225,18 +234,3 @@
   -fx-background-color: #e04f7a;
   -fx-background-insets: 0;
 }
-
-.root .button.selectable-tile:selected,
-.root .button.selectable-tile:selected:hover,
-.root .button.selectable-tile:selected:focused,
-.root .toggle-button.selectable-tile:selected,
-.root .toggle-button.selectable-tile:selected:hover {
-  -fx-background-color: #e04f7a, #fff0f4;
-  -fx-background-insets: 0, 1.5;
-  -fx-background-radius: 14, 12.5;
-  -fx-border-color: transparent;
-  -fx-border-width: 0;
-  -fx-effect: dropshadow(gaussian, #f4bfd0, 8, 0, 0, 2);
-}
-
-

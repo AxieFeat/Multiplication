@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import desk.ui.all.DeskKit;
 import desk.ui.theme.ColorMode;
+import desk.ui.theme.DeskThemeManager;
 import desk.ui.theme.kids.KidsTheme;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
@@ -13,16 +14,127 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import xyz.ax1e.multiplication.core.PlayerProfile;
+import xyz.ax1e.multiplication.core.Difficulty;
+import xyz.ax1e.multiplication.core.MultiplicationQuiz;
 
 class AnswerEffectsTest {
+  @Test
+  void designMenuKeepsDarkModeAndSwitchesBothWays() throws Exception {
+    ensureJavaFx();
+    onFx(() -> {
+      Platform.setImplicitExit(false);
+      var stage = new Stage();
+      try {
+        var app = new KidsMultiplicationApp(new PlayerProfile(null));
+        app.start(stage);
+        DeskThemeManager.setColorMode(ColorMode.DARK);
+        var root = app.getShell();
+        for (Design choice : new Design[] {Design.JUNGLE, Design.OCEAN, Design.CANDY, Design.JUNGLE}) {
+          root.applyCss();
+          root.layout();
+          ((Button) root.lookup("#toggleLook")).fire();
+          Window.getWindows().stream()
+              .flatMap(w -> w.getScene().getRoot().lookupAll(".button").stream())
+              .filter(Button.class::isInstance).map(Button.class::cast)
+              .filter(b -> choice.label.equals(b.getText())).findFirst().orElseThrow().fire();
+          assertTrue(DeskThemeManager.isDark());
+          var check = new FutureTask<Void>(() -> {
+            var done = (Button) root.lookup("#effectsDone");
+            try {
+              checkRaisedButton(done, choice);
+            } finally {
+              done.fire();
+            }
+          }, null);
+          Platform.runLater(check);
+          ((Button) root.lookup("#answerEffects")).fire();
+          assertDoesNotThrow(() -> { check.get(); });
+          if (choice == Design.JUNGLE) checkRaisedButton((Button) root.lookup("#startRound"), choice);
+          if (choice != Design.CANDY) {
+            var button = (Button) root.lookup("#toggleLook");
+            var hover = javafx.css.PseudoClass.getPseudoClass("hover");
+            button.pseudoClassStateChanged(hover, true);
+            root.applyCss();
+            var expected = choice == Design.JUNGLE ? Color.rgb(201, 237, 232) : Color.rgb(157, 235, 248);
+            assertEquals(expected, button.getBackground().getFills().getLast().getFill());
+            button.pseudoClassStateChanged(hover, false);
+          }
+          if (choice == Design.OCEAN) {
+            DeskThemeManager.setColorMode(ColorMode.LIGHT);
+            assertNotNull(root.lookup(".dive-cover"));
+            root.resize(1344, 732);
+            root.applyCss();
+            root.layout();
+            var surface = root.lookup(".dive-cover .glass-surface");
+            var opening = root.lookup(".dive-cover").lookupAll("*").stream()
+                .filter(ReefWindow.class::isInstance).findFirst().orElseThrow().getBoundsInParent();
+            assertFalse(surface.getClip().contains(opening.getCenterX(), opening.getCenterY()));
+            assertTrue(surface.getClip().contains(40, 40));
+            var strip = root.lookup(".dive-strip .glass-surface");
+            assertTrue(strip.getLayoutBounds().getHeight() > 0);
+            var quiz = MultiplicationQuiz.create(Difficulty.EASY, 1);
+            app.getProfile().setAnswerSoundsEnabled(false);
+            app.startQuiz(quiz);
+            root.applyCss();
+            root.layout();
+            assertNotNull(root.lookup("#questionPrompt"));
+            var backing = root.lookup("#quizCard > .glass-surface");
+            assertNotNull(backing);
+            assertTrue(backing.getOpacity() > 0 && backing.getOpacity() < 1);
+            assertEquals(1.0, root.lookup("#quizCard").getOpacity());
+            String answer = "Ответ " + quiz.currentQuestion().correctAnswer() + ".";
+            root.lookupAll(".choice-tile").stream().map(Button.class::cast)
+                .filter(b -> b.getAccessibleText().startsWith(answer)).findFirst().orElseThrow().fire();
+            assertEquals(1, quiz.correctCount());
+            if (!Boolean.getBoolean("kidsmult.reduceMotion")) {
+              assertInstanceOf(Confetti.class, root.lookup("#answerConfetti"));
+            }
+            root.applyCss();
+            root.layout();
+            var next = (Button) root.lookup("#nextQuestion");
+            var card = root.lookup("#quizCard");
+            assertEquals(card.localToScene(card.getLayoutBounds()).getCenterX(),
+                next.localToScene(next.getLayoutBounds()).getCenterX(), 1.0);
+            next.fire();
+            assertNotNull(root.lookup(".dive-cover"));
+            root.applyCss();
+            root.layout();
+            app.showStartScreen();
+            DeskThemeManager.setColorMode(ColorMode.DARK);
+          }
+          assertEquals(choice == Design.JUNGLE, root.lookup(".field-cover") != null);
+          assertEquals(choice == Design.OCEAN, root.lookup(".dive-cover") != null);
+          assertSame(choice.theme, DeskThemeManager.getTheme());
+        }
+        // Maximized 1920-wide desktop at 150% scaling, excluding the title bar.
+        root.resize(1278, 647);
+        root.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("short-window"), true);
+        root.applyCss();
+        root.layout();
+        var profile = root.lookup("#showProfile");
+        var viewport = root.getPageScroll().lookup(".viewport");
+        assertTrue(profile.localToScene(profile.getLayoutBounds()).getMaxY()
+            <= viewport.localToScene(viewport.getLayoutBounds()).getMaxY());
+        ((Button) root.lookup("#startRound")).fire();
+        assertNotNull(root.lookup(".field-placard"));
+        assertNotNull(root.lookup("#questionPrompt"));
+      } finally {
+        stage.close();
+        DeskThemeManager.setColorMode(ColorMode.LIGHT);
+      }
+    });
+  }
+
   @Test
   void bothCuesAreQuietShortDistinctAndFadeToSilence() {
     byte[] correct = AnswerSounds.samples(true);
@@ -40,6 +152,25 @@ class AnswerEffectsTest {
     }
   }
 
+  private static void checkRaisedButton(Button button, Design design) {
+    button.applyCss();
+    var fills = button.getBackground().getFills();
+    assertEquals(4.0, fills.getLast().getInsets().getBottom());
+    var face = (Color) fills.getLast().getFill();
+    assertTrue(((Color) fills.getFirst().getFill()).getBrightness() < face.getBrightness());
+    assertTrue(switch (design) {
+      case CANDY -> face.getRed() > face.getBlue();
+      case JUNGLE -> face.getGreen() > face.getBlue();
+      case OCEAN -> face.getBlue() > face.getRed() && face.getBlue() > face.getGreen();
+    });
+    var hover = javafx.css.PseudoClass.getPseudoClass("hover");
+    button.pseudoClassStateChanged(hover, true);
+    button.applyCss();
+    var hovered = (Color) button.getBackground().getFills().getLast().getFill();
+    assertTrue(hovered.getBrightness() < face.getBrightness());
+    button.pseudoClassStateChanged(hover, false);
+  }
+
   private static void ensureJavaFx() throws InterruptedException {
     var ready = new CountDownLatch(1);
     try {
@@ -55,13 +186,17 @@ class AnswerEffectsTest {
   @Test
   void bothFountainsExpandIntoFreeSpaceWithoutCoveringTheCard() throws Exception {
     ensureJavaFx();
+    for (Design design : Design.values()) verifyFountains(design);
+  }
+
+  private static void verifyFountains(Design design) throws Exception {
     onFx(() -> {
       var card = new Region();
       card.setId("quizCard");
       card.setMaxSize(900, 510);
       var host = new StackPane(card);
       host.setPadding(new Insets(0, 24, 0, 24));
-      var burst = new Confetti(host);
+      var burst = new Confetti(host, design);
       burst.prepare(card);
       var params = new SnapshotParameters();
       params.setFill(Color.TRANSPARENT);

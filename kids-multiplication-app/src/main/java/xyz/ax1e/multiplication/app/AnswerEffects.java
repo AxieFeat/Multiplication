@@ -18,6 +18,13 @@ final class AnswerEffects implements AutoCloseable {
   private final AnswerSounds sounds = new AnswerSounds();
   private final boolean reduceMotion = Boolean.getBoolean("kidsmult.reduceMotion");
   private Confetti burst;
+  private Design design = Design.CANDY;
+
+  void setDesign(Design design) {
+    clear();
+    burst = null;
+    this.design = design;
+  }
 
   AnswerEffects(StackPane host, PlayerProfile profile) {
     this.host = host;
@@ -39,14 +46,17 @@ final class AnswerEffects implements AutoCloseable {
       });
       var dialog = new ModalDialog<ButtonType>(owner, "Звук и конфетти");
       dialog.setContent(Ui.column(12, sound, confetti));
-      dialog.getDialogPane().getButtonTypes().add(new ButtonType("Готово", javafx.scene.control.ButtonBar.ButtonData.OK_DONE));
+      var done = new ButtonType("Готово", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+      var pane = dialog.getDialogPane();
+      pane.getButtonTypes().add(done);
+      pane.lookupButton(done).setId("effectsDone");
       dialog.showAndWait();
     });
   }
 
   void prepare(Node card) {
     if (reduceMotion || !profile.confettiEnabled()) return;
-    if (burst == null) burst = new Confetti(host);
+    if (burst == null) burst = new Confetti(host, design);
     burst.prepare(card);
   }
 

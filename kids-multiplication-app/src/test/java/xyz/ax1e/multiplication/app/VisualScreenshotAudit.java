@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
@@ -73,6 +74,34 @@ class VisualScreenshotAudit {
     } catch (Throwable unavailable) {
       toolkitAvailable = false;
     }
+  }
+
+  @Test
+  void vectorReefMatchesOriginalArtwork() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable);
+    var reference = ImageIO.read(OceanArt.class.getResource("reef.png"));
+    int w = reference.getWidth(), h = reference.getHeight();
+    var actual = new AtomicReference<WritableImage>();
+    var error = new AtomicReference<Throwable>();
+    runOnFxAndWait(() -> {
+      var canvas = new Canvas(w, h);
+      VectorReef.draw(canvas.getGraphicsContext2D());
+      actual.set(canvas.snapshot(null, null));
+    }, error);
+    assertNull(error.get(), () -> String.valueOf(error.get()));
+    var reader = actual.get().getPixelReader();
+    long difference = 0;
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        int original = reference.getRGB(x, y);
+        int rendered = reader.getArgb(x, y);
+        for (int shift = 0; shift < 24; shift += 8) {
+          difference += Math.abs(((original >> shift) & 255) - ((rendered >> shift) & 255));
+        }
+      }
+    }
+    double meanError = difference / (3.0 * w * h);
+    assertTrue(meanError < 4, "Average channel error: " + meanError);
   }
 
   private static Path screenshotsDirectory() throws IOException {
@@ -170,6 +199,20 @@ class VisualScreenshotAudit {
     runOnFxAndWait(() -> {
       var shell = appHolder[0].getShell();
       ((Button) shell.lookup("#showSetup")).fire();
+      shell.applyCss();
+      var selected = (Button) shell.lookup(".selectable-tile:selected");
+      var normal = shell.lookupAll(".selectable-tile").stream()
+          .filter(tile -> !tile.getPseudoClassStates().contains(
+              javafx.css.PseudoClass.getPseudoClass("selected")))
+          .map(Button.class::cast).findFirst().orElseThrow();
+      assertNull(selected.getEffect());
+      var regular = normal.getBackground().getFills();
+      var highlighted = selected.getBackground().getFills();
+      assertEquals(regular.size(), highlighted.size());
+      for (int i = 0; i < regular.size(); i++) {
+        assertEquals(regular.get(i).getInsets(), highlighted.get(i).getInsets());
+        assertEquals(regular.get(i).getRadii(), highlighted.get(i).getRadii());
+      }
       shell.getPageScroll().setVvalue(1.0);
     }, error);
     pause(200);
