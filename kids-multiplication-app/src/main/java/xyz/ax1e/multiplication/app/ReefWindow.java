@@ -11,7 +11,7 @@ import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.StrokeLineCap;
 
-/** A hand-drawn underwater panorama in resolution-independent coordinates. */
+/** Transparent submarine and treasure illustrations in resolution-independent coordinates. */
 final class ReefWindow extends Region {
   private final Canvas glass = new Canvas();
   private final InvalidationListener recolor = ignored -> paint();
@@ -45,60 +45,27 @@ final class ReefWindow extends Region {
     if (w < 1 || h < 1) return;
     var p = DeskThemeManager.palette();
     var g = glass.getGraphicsContext2D();
+    g.clearRect(0, 0, w, h);
+    if (foundTreasure) {
+      chest(g, w, h, p.warning());
+      return;
+    }
     boolean dark = DeskThemeManager.isDark();
     Color waterline = p.success().interpolate(p.surfaceBg(), dark ? .59 : .57);
     Color deep = p.accent().interpolate(p.success(), .49).interpolate(p.surfaceBg(), dark ? .64 : .11);
     Color ink = dark ? p.surfaceBg() : p.ink().interpolate(deep, .35);
     Color sand = p.warning().interpolate(p.workspaceBg(), dark ? .18 : .61);
-    Color coral = p.danger().interpolate(p.warning(), .30);
     Color sun = p.warning().deriveColor(9, .86, 1.12, 1);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
     g.save();
-    // On the start page the actual workspace reef shows through the card.
-    if (foundTreasure) {
-      // Rounded observation window. Never scale the submarine with the window aspect ratio.
-      double r = 24;
-      g.beginPath(); g.moveTo(r, 0); g.lineTo(w - r, 0); g.quadraticCurveTo(w, 0, w, r);
-      g.lineTo(w, h - r); g.quadraticCurveTo(w, h, w - r, h); g.lineTo(r, h);
-      g.quadraticCurveTo(0, h, 0, h - r); g.lineTo(0, r); g.quadraticCurveTo(0, 0, r, 0); g.clip();
-      g.setFill(new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-          new Stop(0, waterline), new Stop(1, deep)));
-      g.fillRect(0, 0, w, h);
-      g.setFill(sand.deriveColor(0, 1, 1, .14));
-      for (double x = -w * .25; x < w; x += Math.max(w * .25, 115)) {
-        g.fillPolygon(new double[] {x, x + 24, x + 119, x + 80}, new double[] {0, 0, h, h}, 4);
-      }
-      // Silhouettes: schooling fish swim towards the observation window.
-      for (int i = 0; i < 7; i++) {
-        double x = w * (.12 + (i % 4) * .046), y = h * (.29 + .09 * (i / 4) + .08 * Math.sin(i * 2.5));
-        double size = Math.min(20, w / 39);
-        fish(g, x, y, size, deep.deriveColor(0, 1, 1, .68));
-      }
-      g.setFill(deep.interpolate(ink, .09));
-      g.beginPath(); g.moveTo(0, h * .82); g.bezierCurveTo(w * .23, h * .65, w * .48, h * .99, w * .68, h * .81);
-      g.quadraticCurveTo(w * .9, h * .72, w, h * .79); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-      g.setFill(ink.interpolate(deep, .54));
-      g.beginPath(); g.moveTo(0, h * .89); g.bezierCurveTo(w * .19, h * .74, w * .32, h * .99, w * .52, h * .94);
-      g.quadraticCurveTo(w * .81, h * .77, w, h * .93); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-      reeds(g, w * .06, h, h * .32, ink.interpolate(p.success(), .46));
-      reeds(g, w * .90, h, h * .23, ink.interpolate(p.success(), .59));
-      reeds(g, w * .96, h, h * .38, ink.interpolate(p.success(), .36));
-      sprig(g, w * .15, h, h * .18, coral);
-      sprig(g, w * .845, h * .97, h * .26, coral);
-    }
     // Air bubbles are offset to keep them distinct from the portholes.
     double s = Math.min(w / 430, h / 103);
-    double center = w * (foundTreasure ? .52 : .5);
+    double center = w / 2;
     g.setStroke(sand.deriveColor(0, 1, 1, .9)); g.setLineWidth(1.5);
     for (int i = 0; i < 8; i++) {
       double x = center - (80 + i * 10) * s, y = h * .55 - (i * 3 + (i % 3) * 5) * s;
       double d = (3 + 2.1 * (i % 3)) * s; g.strokeOval(x, y, d, d);
     }
-    if (foundTreasure) {
-      chest(g, w, h, p.warning());
-    } else {
-      submarine(g, center, h * .62, s, sun, sand, waterline.interpolate(deep, .5), ink);
-    }
+    submarine(g, center, h * .62, s, sun, sand, waterline.interpolate(deep, .5), ink);
     g.restore();
   }
 
@@ -223,28 +190,5 @@ final class ReefWindow extends Region {
     g.appendSVGPath(path);
     g.fill();
     g.stroke();
-  }
-
-  private static void reeds(GraphicsContext g, double x, double y, double size, Color color) {
-    g.setFill(color);
-    for (int i = -2; i <= 2; i++) {
-      double dx = i * size * .21, top = y - size * (1 - .09 * Math.abs(i));
-      g.beginPath(); g.moveTo(x, y + 4);
-      g.bezierCurveTo(x + dx - 14, y - size * .28, x + dx + 9, top + 16, x + dx, top);
-      g.quadraticCurveTo(x + dx + 22, top + 17, x + 7, y + 4); g.fill();
-    }
-  }
-
-  private static void sprig(GraphicsContext g, double x, double y, double h, Color color) {
-    g.setStroke(color); g.setLineCap(StrokeLineCap.ROUND); g.setLineWidth(Math.max(2, h / 9));
-    g.strokeLine(x, y, x, y - h); g.strokeLine(x, y - h * .31, x - h * .26, y - h * .57);
-    g.strokeLine(x, y - h * .51, x + h * .25, y - h * .73);
-    g.strokeLine(x - h * .23, y - h * .54, x - h * .23, y - h * .76);
-  }
-
-  private static void fish(GraphicsContext g, double x, double y, double size, Color color) {
-    g.setFill(color); g.fillOval(x, y, size, size * .43);
-    g.fillPolygon(new double[] {x + 2, x - size * .25, x - size * .25},
-        new double[] {y + size * .22, y - size * .06, y + size * .5}, 3);
   }
 }
