@@ -20,6 +20,12 @@
 }
 .theme-jungle:short-window #startRound { -fx-min-height: 44; }
 
+.root:short-window .field-answers {
+  -fx-padding: 10 22;
+  -fx-spacing: 8;
+}
+.root:short-window .field-placard { -fx-padding: 6 24; }
+
 #effectsDone, .theme-jungle #startRound {
   -fx-background-color: -desk-action-edge, -desk-action-face;
   -fx-background-insets: 0, 0 0 4 0;

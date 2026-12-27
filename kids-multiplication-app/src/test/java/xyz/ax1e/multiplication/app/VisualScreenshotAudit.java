@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
@@ -73,6 +74,34 @@ class VisualScreenshotAudit {
     } catch (Throwable unavailable) {
       toolkitAvailable = false;
     }
+  }
+
+  @Test
+  void vectorReefMatchesOriginalArtwork() throws Exception {
+    Assumptions.assumeTrue(toolkitAvailable);
+    var reference = ImageIO.read(OceanArt.class.getResource("reef.png"));
+    int w = reference.getWidth(), h = reference.getHeight();
+    var actual = new AtomicReference<WritableImage>();
+    var error = new AtomicReference<Throwable>();
+    runOnFxAndWait(() -> {
+      var canvas = new Canvas(w, h);
+      VectorReef.draw(canvas.getGraphicsContext2D());
+      actual.set(canvas.snapshot(null, null));
+    }, error);
+    assertNull(error.get(), () -> String.valueOf(error.get()));
+    var reader = actual.get().getPixelReader();
+    long difference = 0;
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        int original = reference.getRGB(x, y);
+        int rendered = reader.getArgb(x, y);
+        for (int shift = 0; shift < 24; shift += 8) {
+          difference += Math.abs(((original >> shift) & 255) - ((rendered >> shift) & 255));
+        }
+      }
+    }
+    double meanError = difference / (3.0 * w * h);
+    assertTrue(meanError < 4, "Average channel error: " + meanError);
   }
 
   private static Path screenshotsDirectory() throws IOException {

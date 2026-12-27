@@ -99,7 +99,13 @@ class AnswerEffectsTest {
             if (!Boolean.getBoolean("kidsmult.reduceMotion")) {
               assertInstanceOf(Confetti.class, root.lookup("#answerConfetti"));
             }
-            ((Button) root.lookup("#nextQuestion")).fire();
+            root.applyCss();
+            root.layout();
+            var next = (Button) root.lookup("#nextQuestion");
+            var card = root.lookup("#quizCard");
+            assertEquals(card.localToScene(card.getLayoutBounds()).getCenterX(),
+                next.localToScene(next.getLayoutBounds()).getCenterX(), 1.0);
+            next.fire();
             assertNotNull(root.lookup(".dive-cover"));
             root.applyCss();
             root.layout();

@@ -612,7 +612,15 @@ public final class KidsMultiplicationApp extends Application {
     var answers = question.type() == QuestionType.MULTIPLE_CHOICE
         ? buildMultipleChoiceGrid(question, feedbackBanner, onAfterAnswer)
         : buildTextInputPane(question, feedbackBanner, onAfterAnswer);
-    card.getChildren().addAll(answers, feedbackBanner, nextButton);
+    card.getChildren().addAll(answers, feedbackBanner);
+    if (design == Design.CANDY) {
+      card.getChildren().add(nextButton);
+    } else {
+      var nextRow = new StackPane(nextButton);
+      nextRow.managedProperty().bind(nextButton.visibleProperty());
+      nextRow.visibleProperty().bind(nextButton.visibleProperty());
+      card.getChildren().add(nextRow);
+    }
     showPage(card);
     answerEffects.prepare(card);
   }

@@ -14,15 +14,25 @@ import java.util.Objects;
 final class OceanArt {
   private OceanArt() {}
 
-  private static final Image REEF = new Image(
-      Objects.requireNonNull(OceanArt.class.getResource("reef.png")).toExternalForm());
+  private static final Image REEF = Boolean.getBoolean("kidsmult.ocean.png") ? new Image(
+      Objects.requireNonNull(OceanArt.class.getResource("reef.png")).toExternalForm()) : null;
 
   static void backdrop(GraphicsContext g, double w, double h, ThemePalette p, ColorMode mode) {
     // Fill the workspace without stretching the fish. Leave room for the dolphins above the reef.
-    double scale = Math.max(w / REEF.getWidth(), h / REEF.getHeight());
+    if (w <= 0 || h <= 0) return;
+    double scale = Math.max(w / VectorReef.WIDTH, h / VectorReef.HEIGHT);
     double sw = w / scale, sh = h / scale;
-    g.drawImage(REEF, (REEF.getWidth() - sw) / 2, (REEF.getHeight() - sh) * .35,
-        sw, sh, 0, 0, w, h);
+    double x = (VectorReef.WIDTH - sw) / 2;
+    double y = (VectorReef.HEIGHT - sh) * .35;
+    if (REEF != null) {
+      g.drawImage(REEF, x, y, sw, sh, 0, 0, w, h);
+    } else {
+      g.save();
+      g.scale(scale, scale);
+      g.translate(-x, -y);
+      VectorReef.draw(g);
+      g.restore();
+    }
     if (mode == ColorMode.DARK) {
       g.save();
       g.setFill(p.workspaceBg().deriveColor(0, 1, 1, .56));
